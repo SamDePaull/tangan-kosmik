@@ -19,7 +19,7 @@ Game 3D di browser yang dimainkan dengan bentuk tangan di depan kamera. Kamu men
 
 | Tombol | Segel | Jurus |
 |---|---|---|
-| `1` | Satu telapak terbuka, ditahan diam | **Infinity (Mugen)**: puing berhenti dan melayang di depanmu, dorong untuk melempar semuanya |
+| `1` | Satu telapak terbuka, ditahan diam satu detik | **Infinity (Mugen)**: puing berhenti dan melayang di depanmu, dorong untuk melempar semuanya |
 | `2` | Kepalan tangan, buka untuk melepas | **Blue (Ao)**: pusaran biru yang menarik semuanya ke satu titik, lalu meledak |
 | `3` | Telunjuk saja | **Red (Aka)**: cahaya merah yang menolak dan meledak di sasaran, paling cepat |
 | `4` | Ujung jempol bertemu telunjuk | **Hollow Purple (Murasaki)**: jentikkan, apa pun di garis lurus lenyap |
@@ -43,7 +43,7 @@ Seruannya bisa dimatikan di Pengaturan, bagian **Suara nama jurus**.
 
 Dengan dua tangan, bentuk Blue di satu tangan dan Red di tangan lain, lalu dekatkan. Hasilnya Hollow Purple yang lebih besar.
 
-**Menoleh:** angkat tangan dan berhenti sebentar, tempat itu menjadi titik tengahmu. Geser tangan ke kiri atau kanan dari sana dan pandangan berputar ke sisi itu, lalu berhenti begitu tangan ditarik kembali. Menurunkan atau menaikkan tangan tidak memutar pandangan. Dengan tetikus, dekatkan penunjuk ke tepi layar.
+**Menoleh:** telapak terbuka untuk menoleh, bentuk segel untuk jurus. Buka telapak, berhenti sebentar sampai muncul dua panah, lalu geser ke kiri atau kanan. Tarik kembali untuk berhenti. Selama tangan membentuk segel, pandangan tidak berputar. Kalau tidak ada lagi bangunan di layar, pandangan mencari sendiri. Dengan tetikus, dekatkan penunjuk ke tepi layar.
 
 **Tanpa kamera:** arahkan dengan tetikus, tahan `1` sampai `6`, lalu lepas untuk menembak.
 
