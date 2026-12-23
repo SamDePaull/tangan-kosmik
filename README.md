@@ -43,10 +43,14 @@ Seruannya bisa dimatikan di Pengaturan, bagian **Suara nama jurus**.
 
 Dengan dua tangan, bentuk Blue di satu tangan dan Red di tangan lain, lalu dekatkan. Hasilnya Hollow Purple yang lebih besar.
 
+**Menoleh:** di tengah layar pandangan tenang. Dekatkan tangan atau tetikus ke tepi kiri atau kanan, pandangan terus berputar ke sana sampai kamu kembali ke tengah.
+
 **Tanpa kamera:** arahkan dengan tetikus, tahan `1` sampai `6`, lalu lepas untuk menembak.
 
 | Tombol | Fungsi |
 |---|---|
+| `A` `D` atau panah kiri kanan | Menoleh (bisa juga menyeret dengan tombol kanan tetikus) |
+| `X` | Batalkan jurus yang sedang diisi |
 | `V` | Ganti sudut pandang: dari mata atau dari belakang bahu |
 | `M` | Suara nyala atau mati |
 | `F` | Layar penuh |
