@@ -25,6 +25,20 @@ Game 3D di browser yang dimainkan dengan bentuk tangan di depan kamera. Kamu men
 | `4` | Ujung jempol bertemu telunjuk | **Tombak Gerhana**: jentikkan, apa pun di garis lurus lenyap |
 | `5` | Telunjuk + jari tengah disilangkan | **Wilayah Hujan Bintang**: langit berganti, bintang jatuh mengikuti bidikan |
 
+**Seruan jurus**
+
+Tiap jurus diserukan dalam bahasa Jepang, dan namanya muncul besar di layar. Bagian awal diucapkan selagi tenaga diisi, lalu nama jurusnya diserukan saat kamu melepas.
+
+| Jurus | Seruan | Cara baca |
+|---|---|---|
+| Tabir Sunyi | 静寂の幕 | Seijaku no Maku |
+| Pusaran Jurang | 術式順転「蒼」 | Jutsushiki Junten: Ao |
+| Ledak Fajar | 術式反転「赫」 | Jutsushiki Hanten: Aka |
+| Tombak Gerhana | 虚式「茈」, didahului rapalan 九綱、偏光、烏と声明、表裏の間 | Kyoshiki: Murasaki |
+| Wilayah Hujan Bintang | 領域展開「無量空処」 | Ryōiki Tenkai: Muryōkūsho |
+
+Seruannya bisa dimatikan di Pengaturan, bagian **Suara nama jurus**.
+
 Dengan dua tangan, bentuk Pusaran Jurang di satu tangan dan Ledak Fajar di tangan lain, lalu dekatkan. Hasilnya Tombak Gerhana yang lebih besar.
 
 **Tanpa kamera:** arahkan dengan tetikus, tahan `1` sampai `5`, lalu lepas untuk menembak.
@@ -69,6 +83,7 @@ index.html          halaman game
 style.css           tampilan khusus game ini
 js/                 aturan game ini: jurus, babak, dan teks
 jurus/              mesin bersama: dunia 3D, fisika bangunan, efek, suara, pelacak tangan
+suara/              rekaman efek dan seruan jurus game ini
 model/              model pelacak tangan
 jalan.py            server kecil untuk main di laptop
 ```
@@ -80,5 +95,8 @@ Folder `jurus/` sama persis dengan yang ada di [Enam Segel](https://github.com/S
 - [three.js](https://threejs.org) untuk grafis 3D (MIT)
 - [Rapier](https://rapier.rs) untuk fisika bangunan (Apache 2.0)
 - [MediaPipe Hand Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker) dari Google untuk melacak tangan, termasuk berkas di `model/` (Apache 2.0)
+- [ElevenLabs](https://elevenlabs.io) untuk seruan berbahasa Jepang dan rekaman efek di `suara/` dan `jurus/suara/` (suara buatan AI)
 
-Musik dan efek suara dibuat langsung di browser, tanpa berkas audio.
+Musiknya dibuat langsung di browser, dan rekaman efek ditumpuk dengan suara buatan supaya ledakannya bertenaga.
+
+Seruan selain Tabir Sunyi berasal dari *Jujutsu Kaisen* karya Gege Akutami. Ini game buatan penggemar, tidak resmi dan tidak terkait dengan pemegang haknya.
