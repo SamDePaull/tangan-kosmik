@@ -57,7 +57,7 @@ Dengan dua tangan, bentuk Blue di satu tangan dan Red di tangan lain, lalu dekat
 | `R` | Ulang babak, atau ganti tata letak di mode bebas |
 | `Esc` | Jeda |
 
-Ada dua mode: **Tantangan** (latihan dan 8 babak dengan waktu dan bintang) dan **Bebas** (bangunan tumbuh lagi setelah hancur).
+Ada dua mode: **Tantangan** (latihan dan 9 babak dengan waktu dan bintang) dan **Bebas** (bangunan tumbuh lagi setelah hancur). Babak **Nusantara** terbuka sejak awal: sasarannya Gedung DPR/MPR, dapur SPPG Badan Gizi Nasional, dan Koperasi Merah Putih. Ketiganya juga muncul di tata letak pertama mode Bebas.
 
 ## Jalankan di laptop sendiri
 
@@ -87,7 +87,7 @@ Gambar kamera diproses di perangkatmu sendiri dan tidak dikirim ke mana pun.
 ```
 index.html          halaman game
 style.css           tampilan khusus game ini
-js/                 aturan game ini: jurus, babak, teks, dan logo
+js/                 aturan game ini: jurus, babak, gedung khusus, teks, dan logo
 jurus/              mesin bersama: dunia 3D, fisika bangunan, efek, suara, pelacak tangan
 suara/              rekaman efek dan seruan jurus game ini
 model/              model pelacak tangan
@@ -106,3 +106,5 @@ Folder `jurus/` sama persis dengan yang ada di [Enam Segel](https://github.com/S
 Musiknya dibuat langsung di browser, dan rekaman efek ditumpuk dengan suara buatan supaya ledakannya bertenaga.
 
 Nama jurus, seruan, dan segelnya mengikuti Gojo Satoru dari *Jujutsu Kaisen* karya Gege Akutami. Ini game buatan penggemar, tidak resmi dan tidak terkait dengan pemegang haknya.
+
+Nama Gedung DPR/MPR, Badan Gizi Nasional, dan Koperasi Merah Putih hanya dipakai sebagai latar cerita khayalan. Game ini tidak terkait dengan lembaga mana pun, dan modelnya dibuat tanpa lambang atau logo resmi.
