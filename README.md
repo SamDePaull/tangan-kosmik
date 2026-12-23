@@ -15,12 +15,12 @@ Game 3D di browser yang dimainkan dengan bentuk tangan di depan kamera. Kamu men
 1. Klik **Main dengan tangan**, lalu izinkan kamera.
 2. Duduk di tempat terang, dengan tanganmu terlihat utuh di kamera.
 3. Bentuk satu segel dan tahan sampai lingkaran bidik penuh.
-4. **Dorong tangan ke arah kamera** atau **buka telapak dengan cepat** untuk melepas jurus.
+4. Setelah lingkarannya terisi setengah, **dorong tangan ke arah kamera** atau **buka telapak** untuk melepas jurus. Selama tangan bergeser, jurus tidak akan lepas.
 
 | Tombol | Segel | Jurus |
 |---|---|---|
-| `1` | Satu telapak terbuka | **Infinity (Mugen)**: puing berhenti dan melayang di depanmu, dorong untuk melempar semuanya |
-| `2` | Cakar: kelima jari setengah menekuk, seperti menggenggam bola | **Blue (Ao)**: pusaran biru yang menarik semuanya ke satu titik, lalu meledak |
+| `1` | Satu telapak terbuka, ditahan diam | **Infinity (Mugen)**: puing berhenti dan melayang di depanmu, dorong untuk melempar semuanya |
+| `2` | Kepalan tangan, buka untuk melepas | **Blue (Ao)**: pusaran biru yang menarik semuanya ke satu titik, lalu meledak |
 | `3` | Telunjuk saja | **Red (Aka)**: cahaya merah yang menolak dan meledak di sasaran, paling cepat |
 | `4` | Ujung jempol bertemu telunjuk | **Hollow Purple (Murasaki)**: jentikkan, apa pun di garis lurus lenyap |
 | `5` | Telunjuk + jari tengah disilangkan | **Unlimited Void (Muryōkūsho)**: langit menjadi ruang tanpa batas, bintang jatuh mengikuti bidikan |
