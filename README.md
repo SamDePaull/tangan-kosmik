@@ -21,7 +21,7 @@ Game 3D di browser yang dimainkan dengan bentuk tangan di depan kamera. Kamu men
 
 | Tombol | Segel | Jurus |
 |---|---|---|
-| `1` | Satu telapak terbuka, tahan diam sebentar, lalu dorong | **Infinity (Mugen)**: puing berhenti dan melayang di depanmu, lalu terlempar semuanya |
+| `1` | Jempol dan kelingking diacungkan (🤙), tiga jari lain dilipat, lalu buka telapaknya atau dorong | **Infinity (Mugen)**: puing berhenti dan melayang di depanmu, lalu terlempar semuanya |
 | `2` | Kepalan tangan, lalu buka genggamannya | **Blue (Ao)**: pusaran biru menarik semuanya ke satu titik, lalu meledak |
 | `3` | Telunjuk saja, lalu dorong | **Red (Aka)**: cahaya merah yang menolak dan meledak di sasaran |
 | `4` | Ujung jempol bertemu telunjuk, lalu jentikkan | **Hollow Purple (Murasaki)**: bola ungu raksasa menyusur tanah, menggali parit, dan melenyapkan apa pun yang dilewatinya |
@@ -38,9 +38,11 @@ Dua jurus wilayah, `5` dan `0`, perlu tenaga lebih. Di mode Tantangan tenaganya 
 
 ### Menggeser pandangan
 
-Acungkan **jempol dan kelingking** (🤙), lipat tiga jari lain, lalu geser tangan. Pandangan ikut seperti menggeser layar HP: tangan berhenti, pandangan berhenti. Untuk menoleh lebih jauh, lipat kelingkingnya, kembalikan tangan ke tengah, lalu geser lagi.
+Buka **satu telapak** ke arah kamera, lalu geser tangan ke kiri atau kanan. Pandangan ikut seperti menggeser layar HP: tangan berhenti, pandangan berhenti. Geser pelan ke atas atau ke bawah untuk mendongak dan menunduk.
 
-Hanya gestur ini yang memutar pandangan, dan gestur ini tidak pernah melepas jurus. Kalau tidak ada lagi bangunan di layar, pandangan mencari sendiri.
+Untuk menoleh jauh, geser telapak sampai dekat tepi gambar kamera dan tahan di sana. Pandangan terus berputar sampai tanganmu ditarik lagi.
+
+Satu telapak hanya menggerakkan pandangan dan tidak pernah memulai jurus. Menaikkan atau menurunkan tangan juga tidak memutar pandangan. Kalau tidak ada lagi bangunan di layar, pandangan mencari sendiri.
 
 ### Berjalan dan terbang
 
