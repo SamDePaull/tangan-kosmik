@@ -21,7 +21,7 @@ const kotak = (w, h, d) => new THREE.BoxGeometry(w, h, d), kerucut = (r, h, s = 
 function susunan() {
   const L = [], T = (g, m, w, p) => L.push([g, m, w, p]);
   // panggung bertingkat dan tangga
-  T(kotak(52, 2, 38), M(0, 0.4, 0), HITAM); T(kotak(46, 1.8, 33), M(0, 2.3, 0), KAYU); T(kotak(41, 1.6, 29), M(0, 4.0, 0), HITAM); T(kotak(41.6, 0.35, 29.6), M(0, 4.85, 0), EMAS); for (let i = 0; i < 6; i++) T(kotak(13 - i * 0.5, 0.85, 1.6), M(0, 0.4 + i * 0.82, 21.4 - i * 1.35), i % 2 ? KAYU : HITAM);
+  T(kotak(51, 9, 37), M(0, -4.6, 0), HITAM); T(kotak(52, 2, 38), M(0, 0.4, 0), HITAM); T(kotak(46, 1.8, 33), M(0, 2.3, 0), KAYU); T(kotak(41, 1.6, 29), M(0, 4.0, 0), HITAM); T(kotak(41.6, 0.35, 29.6), M(0, 4.85, 0), EMAS); for (let i = 0; i < 6; i++) T(kotak(13 - i * 0.5, 0.85, 1.6), M(0, 0.4 + i * 0.82, 21.4 - i * 1.35), i % 2 ? KAYU : HITAM);
   // tiang depan dan belakang dengan gelang
   for (const x of [-17.5, -11.2, 11.2, 17.5]) for (const z of [11.6, -11.6]) { T(new THREE.CylinderGeometry(1.0, 1.25, 13.4, 12), M(x, 11.6, z), KAYU); for (const y of [5.7, 11.2, 17.2]) T(new THREE.CylinderGeometry(1.45, 1.45, 0.7, 12), M(x, y, z), EMAS); }
   T(kotak(39, 1.3, 25.4), M(0, 18.1, 0), HITAM); T(kotak(41, 0.6, 27.2), M(0, 19.0, 0), EMAS);
@@ -46,20 +46,21 @@ const VERT = /* glsl */`attribute vec4 aC; varying vec3 vN, vW; varying vec4 vC;
   M = M * instanceMatrix;
   #endif
   vec4 w = M * vec4(position, 1.); vW = w.xyz; vN = mat3(M) * normal; vC = aC; gl_Position = projectionMatrix * viewMatrix * w; }`;
-const FRAG = DERAU3 + /* glsl */`varying vec3 vN, vW; varying vec4 vC; uniform float uT, uY; uniform vec3 c, uHadapK;
-  void main() { vec3 v = normalize(cameraPosition - vW), n = normalize(vN); if (dot(n, v) < 0.) n = -n; float t = max(vW.y - uY, 0.), jk = length(cameraPosition - vW), tepi = pow(1. - dot(n, v), 3.), serat = n31(vW * vec3(.8, .22, .8)) * .6 + n31(vW * 2.7) * .4;
+const FRAG = DERAU3 + /* glsl */`varying vec3 vN, vW; varying vec4 vC; uniform float uT, uY, uSk; uniform vec3 c, uHadapK;
+  void main() { vec3 v = normalize(cameraPosition - vW), n = normalize(vN); if (dot(n, v) < 0.) n = -n; float t = max(vW.y - uY, 0.) / uSk, jk = length(cameraPosition - vW) / uSk, tepi = pow(1. - dot(n, v), 3.); vec3 pj = vW / uSk; float serat = n31(pj * vec3(.8, .22, .8)) * .6 + n31(pj * 2.7) * .4;
     vec3 w = vC.rgb * (.26 + .60 * max(dot(n, normalize(uHadapK + vec3(.25, .9, 0.))), 0.)) * (.45 + 1.05 * serat);
-    w += c * (.10 + .55 * max(-n.y, 0.) + .30 * max(dot(n, uHadapK), 0.)) * exp(-t * .075) * (.75 + .25 * sin(uT * 2.1 + vW.x * .1)); w += c * tepi * (.30 + .55 * smoothstep(8., 44., t));   // cahaya merah dari genangan di bawah, dan garis tepi yang menyala
-    w += vC.rgb * vC.a * (.82 + .18 * sin(uT * 7. + vW.x * .8)) * (.55 + .9 * n31(vec3(vW.xy * .5, uT * 1.2))); w = mix(w, vec3(.055, .006, .010), 1. - exp(-pow(jk * .0050, 2.))); gl_FragColor = vec4(w, 1.); }`;
+    w += c * (.10 + .55 * max(-n.y, 0.) + .30 * max(dot(n, uHadapK), 0.)) * exp(-t * .075) * (.75 + .25 * sin(uT * 2.1 + pj.x * .1)); w += c * tepi * (.30 + .55 * smoothstep(8., 44., t));   // cahaya merah dari genangan di bawah, dan garis tepi yang menyala
+    w += vC.rgb * vC.a * (.82 + .18 * sin(uT * 7. + pj.x * .8)) * (.55 + .9 * n31(vec3(pj.xy * .5, uT * 1.2))); w = mix(w, vec3(.055, .006, .010), 1. - exp(-pow(jk * .0050, 2.))); gl_FragColor = vec4(w, 1.); }`;
 
-// Hasil: grup yang bagian depannya menghadap +Z. `letak(x, z, yaw)` menaruhnya di padang, `naik(k)` 0..1 = kemunculannya dari dalam tanah
+// Hasil: grup yang bagian depannya menghadap +Z. `letak(x, z, yaw, sk)` menaruhnya di padang dengan ukuran sk kali semula, `naik(k)` 0..1 = kemunculannya dari dalam tanah
 export function modelKuil(E, warna) {
-  const u = { uT: E.u.uT, uY: { value: 0 }, c: { value: new THREE.Color(warna) }, uHadapK: { value: V(0, 0, 1) } }, bahan = new THREE.ShaderMaterial({ uniforms: u, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide }), G = new THREE.Group(), badan = new THREE.Mesh(gabung(susunan()), bahan), n = 92, tk = new THREE.InstancedMesh(gabung(tengkorak()), bahan, n), o = new THREE.Object3D(); badan.frustumCulled = tk.frustumCulled = false; G.add(badan);
+  const u = { uT: E.u.uT, uY: { value: 0 }, uSk: { value: 1 }, c: { value: new THREE.Color(warna) }, uHadapK: { value: V(0, 0, 1) } }, bahan = new THREE.ShaderMaterial({ uniforms: u, vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide }), G = new THREE.Group(), badan = new THREE.Mesh(gabung(susunan()), bahan), n = 92, tk = new THREE.InstancedMesh(gabung(tengkorak()), bahan, n), o = new THREE.Object3D(); badan.frustumCulled = tk.frustumCulled = false; G.add(badan);
   const kolam = new THREE.Mesh(new THREE.PlaneGeometry(2, 2, 34, 26).rotateX(-Math.PI / 2), E.mat(DERAU3 + 'uniform vec3 c; void main() { vec2 q = vUv * 2. - 1.; float r = length(q) + (n31(vec3(q * 5., 1.)) - .5) * .28, a = 1. - smoothstep(.72, .86, r); if (a < .01) discard; float n = n31(vec3(q * vec2(26., 20.), uT * .7)) * .6 + n31(vec3(q * vec2(60., 46.), uT * 1.1)) * .4, f = pow(1. - abs(normalize(vVw).y), 2.); vec3 w = vec3(.045, .002, .004) + c * (.16 + .55 * pow(n, 3.) + .16 * f) + vec3(1., .55, .45) * pow(n, 11.) * 2.4; w += c * exp(-pow((r - .74) / .035, 2.)) * .8; gl_FragColor = vec4(w, a * .97 * k); }', { c: { value: new THREE.Color(warna) } }, { campur: THREE.NormalBlending })); kolam.frustumCulled = false; kolam.renderOrder = 2; G.userData = { kolam, tk, badan };
-  const letak = (x, z, yaw) => {
+  let sk = 1; const letak = (x, z, yaw, skala = 1) => {
+    sk = u.uSk.value = skala; badan.scale.setScalar(sk);
     const y = tinggi(x, z), c = Math.cos(yaw), s = Math.sin(yaw), P = kolam.geometry.attributes.position; G.position.set(x, y, z); badan.rotation.y = yaw; u.uY.value = y; u.uHadapK.value.set(s, 0, c); kolam.position.set(0, 0, 0);
-    for (let i = 0; i < P.count; i++) { const a = (i % 35 / 34 * 2 - 1) * 58, b = (Math.floor(i / 35) / 26 * 2 - 1) * 46, wx = a * c + b * s, wz = -a * s + b * c; P.setXYZ(i, wx, tinggi(x + wx, z + wz) - y + 0.30, wz); } P.needsUpdate = true;
-    for (let i = 0; i < n; i++) { const a = rnd(0, 6.283), j = i < 26 ? rnd(1.0, 1.12) : rnd(1.14, 1.75), lx = Math.cos(a) * 27 * j, lz = Math.sin(a) * 21 * j + 1, wx = lx * c + lz * s, wz = -lx * s + lz * c, k = i < 12 ? rnd(2.6, 3.8) : rnd(1.3, 2.6); o.position.set(wx, tinggi(x + wx, z + wz) - y + k * 0.30, wz); o.rotation.set(rnd(-0.4, 0.5), yaw + rnd(-0.9, 0.9), rnd(-0.45, 0.45)); o.scale.setScalar(k); o.updateMatrix(); tk.setMatrixAt(i, o.matrix); } tk.instanceMatrix.needsUpdate = true;
+    for (let i = 0; i < P.count; i++) { const a = (i % 35 / 34 * 2 - 1) * 58 * sk, b = (Math.floor(i / 35) / 26 * 2 - 1) * 46 * sk, wx = a * c + b * s, wz = -a * s + b * c; P.setXYZ(i, wx, tinggi(x + wx, z + wz) - y + 0.30, wz); } P.needsUpdate = true;
+    for (let i = 0; i < n; i++) { const a = rnd(0, 6.283), j = i < 26 ? rnd(1.0, 1.12) : rnd(1.14, 1.75), lx = Math.cos(a) * 27 * j * sk, lz = Math.min(Math.sin(a) * 21 * j + 1, 23 + (i % 5) * 0.5) * sk, wx = lx * c + lz * s, wz = -lx * s + lz * c, k = (i < 12 ? rnd(2.6, 3.8) : rnd(1.3, 2.6)) * sk; o.position.set(wx, tinggi(x + wx, z + wz) - y + k * 0.30, wz); o.rotation.set(rnd(-0.4, 0.5), yaw + rnd(-0.9, 0.9), rnd(-0.45, 0.45)); o.scale.setScalar(k); o.updateMatrix(); tk.setMatrixAt(i, o.matrix); } tk.instanceMatrix.needsUpdate = true;
   };
-  G.add(kolam, tk); return { grup: G, letak, naik: k => { badan.position.y = -56 * (1 - k); badan.visible = k > 0; tk.position.y = -9 * (1 - k); kolam.material.uniforms.k.value = k; } };
+  G.add(kolam, tk); return { grup: G, letak, naik: k => { badan.position.y = -56 * sk * (1 - k); badan.visible = k > 0; tk.position.y = -9 * sk * (1 - k); kolam.material.uniforms.k.value = k; } };
 }
