@@ -100,12 +100,12 @@ export class Kosmik extends Kendali {
   // ------------------------------------------------------------------ pelepasan
   _nanti(tunda, f) { this.tambahAktif({ langkah: (dt, t) => { if (t < tunda) return; f(); return false; } }); }
   // tulisan Jepang di layar. Hasil: lamanya bila selayar penuh (detik nyata). #spanduk tetap diisi untuk pembaca layar
-  _tulis(j, sub = j.inggris) { this.G.spanduk(j, `${j.baca} · ${sub}`, j.warna); return j.hentak ? this.tulisan.besar(j) : this.tulisan.kilat(j, sub === j.inggris ? '' : sub); }
+  _tulis(j, sub = j.inggris) { this.G.spanduk(j, `${j.baca} · ${sub}`, j.warna); if (j.hentak) return this.tulisan.besar(j); this.S.main('kuas'); return this.tulisan.kilat(j, sub === j.inggris ? '' : sub); }
   // Seruan dibagi dua: bagian depan diucapkan selagi tenaga diisi, namanya saat dilepas
   _rapal(j, h) { this.sisiRapal = h ? h.sisi : null; this.S.ucap(j.rapal, true); if (j.rapal === 'mantra') { this.G.petunjuk(MANTRA, 4.2); this.mantra = true; } }
   _hentiRapal() { this.S.hentiRapal(); this.sisiRapal = null; if (this.mantra) { this.mantra = false; this.G._tP = Math.min(this.G._tP, 0.01); } }
   _lepas(j, h, isi, kali) {
-    this.baruLepas = true; this.hitungan[j.id] = (this.hitungan[j.id] || 0) + 1; const T = this.sasaran(h), sebab = { n: 0, id: j.id }; h.model.u.uKilap.value = 1; let lama = 0; if (j.id !== 'mugen') { this.S.ucap(j.seru); if (j.id !== 'rasio') lama = this._tulis(j); if (j.rapal === 'mantra') { this.mantra = false; this.G._tP = 0.01; } } this.redup = { k: 0.45 + 0.53 * isi, warna: j.langit || j.warna, t: j.gelap * (0.5 + 0.5 * isi) }; this.m.fovDorong = j.id === 'murasaki' ? 14 : 6; this.m.getar(0.3); this['_' + j.id](h, T, isi, kali, sebab); if (lama) this.m.lambat(0.045, lama);   // dunia menunggu sampai kanjinya selesai menghantam layar
+    this.baruLepas = true; this.hitungan[j.id] = (this.hitungan[j.id] || 0) + 1; const T = this.sasaran(h), sebab = { n: 0, id: j.id }; h.model.u.uKilap.value = 1; let lama = 0; if (j.id !== 'mugen') { this.S.ucap(j.seru, false, j.redam); if (j.id !== 'rasio') lama = this._tulis(j); if (j.rapal === 'mantra') { this.mantra = false; this.G._tP = 0.01; } } this.redup = { k: 0.45 + 0.53 * isi, warna: j.langit || j.warna, t: j.gelap * (0.5 + 0.5 * isi) }; this.m.fovDorong = j.id === 'murasaki' ? 14 : 6; this.m.getar(0.3); this['_' + j.id](h, T, isi, kali, sebab); if (lama) this.m.lambat(0.045, lama);   // dunia menunggu sampai kanjinya selesai menghantam layar
   }
 
   // Infinity: puing melayang dan berkumpul di depan telapak

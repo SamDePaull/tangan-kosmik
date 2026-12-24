@@ -48,7 +48,7 @@ export class Tulisan {
   rasio(A, B, isi) { this.gores = null; return this.hitung = { A, B, t: 0, geser: 0, sela: 0, pudar: 1, belah: false, ...isi }; }
   langkah(dt) {
     if (this.kata && (this.kata.t += dt) > this.kata.lama) this.kata = null; if (this.hitung) this.hitung.t += dt; const R = this.raksasa; if (!R) return; R.t += dt; let s = R.tahap[R.no]; while (s && R.t >= s.lama) { R.t -= s.lama; s = R.tahap[++R.no]; } if (!s) { this.raksasa = null; return; }
-    const d = this._sela(s), mendarat = Math.min(s.teks.length, Math.floor((R.t - 0.055) / d) + 1); if (mendarat > s.dentum) { s.dentum = mendarat; this.J.S.main('kanji', { i: mendarat + R.no * 4 }); if (!this.tenang) this.m.getar(0.30); }
+    const d = this._sela(s), mendarat = Math.min(s.teks.length, Math.floor((R.t - 0.055) / d) + 1); if (mendarat > s.dentum) { s.dentum = mendarat; this.J.S.main('kanji', { i: mendarat + R.no * 4, laju: R.no ? 0.88 : 1.1, vol: R.no ? 1 : 0.75 }); if (!this.tenang) this.m.getar(0.30); }
   }
   _sela(s) { return Math.min(0.075, 0.27 / s.teks.length); }
 
