@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { susun, NAMA_BANGUNAN } from './rancangan.js';
-import { tinggi } from './dunia.js';
+import { tinggi, tinggiAsli, galian } from './dunia.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const G_TANAH = 1, G_BANGUNAN = 2, G_PUING = 4, grup = (a, b) => (a << 16) | b;
@@ -19,14 +19,20 @@ export class Kota {
   constructor(R, dunia, scene, tema, mutu, acak = Math.random) {
     this.R = R; this.scene = scene; this.dunia = dunia; this.tema = tema; this.acak = acak;
     this.w = new R.World({ x: 0, y: -15, z: 0 });
-    this.bangunan = []; this.puing = []; this.maks = mutu.puing; this.waktu = 0;
+    this.bangunan = []; this.puing = []; this.maks = mutu.puing; this.waktu = 0; this.lunak = 1;   // lunak: jangkauan ledakan terhadap bangunan yang dilindungi
     this.saat = { lepas: () => {}, runtuh: () => {}, hantam: () => {}, pecah: () => {} };
-    // tanah: heightfield sesuai fungsi tinggi()
-    const n = 90, L = 300, h = new Float32Array((n + 1) * (n + 1));
-    for (let i = 0; i <= n; i++) for (let j = 0; j <= n; j++) h[i * (n + 1) + j] = tinggi((i / n - 0.5) * L, (j / n - 0.5) * L - 60);
-    const bt = this.w.createRigidBody(R.RigidBodyDesc.fixed().setTranslation(0, 0, -60));
-    this.w.createCollider(R.ColliderDesc.heightfield(n, n, h, { x: L, y: 1, z: L }).setFriction(1).setCollisionGroups(grup(G_TANAH, 0xffff)), bt);
+    // tanah: heightfield sesuai fungsi tinggi(); disusun ulang bila tanahnya tergerus
+    const n = N_TANAH, h = this.hT0 = new Float32Array((n + 1) * (n + 1)); for (let i = 0; i <= n; i++) for (let j = 0; j <= n; j++) h[i * (n + 1) + j] = tinggiAsli((i / n - 0.5) * L_TANAH, (j / n - 0.5) * L_TANAH - 60);
+    this.bT = this.w.createRigidBody(R.RigidBodyDesc.fixed().setTranslation(0, 0, -60)); this.galiKe = 0; this._tT = 0; this._tanah(h);
     this._gambar();
+  }
+
+  _tanah(h) { if (this.cT) this.w.removeCollider(this.cT, false); this.cT = this.w.createCollider(this.R.ColliderDesc.heightfield(N_TANAH, N_TANAH, h, { x: L_TANAH, y: 1, z: L_TANAH }).setFriction(1).setCollisionGroups(grup(G_TANAH, 0xffff)), this.bT); }
+  // tanah berubah bentuk: puing di atas lubang jatuh lagi, puing yang tertimbun naik, dan kaki bangunan yang kehilangan pijakan ikut longsor
+  _tanahBaru() {
+    const n = N_TANAH, h = this.hT0.slice(); for (let i = 0; i <= n; i++) for (let j = 0; j <= n; j++) h[i * (n + 1) + j] += galian((i / n - 0.5) * L_TANAH, (j / n - 0.5) * L_TANAH - 60); this._tanah(h);
+    for (const p of this.puing) { if (p.mati) continue; const y = tinggi(p.pos.x, p.pos.z); if (p.pos.y > y + p.jari + 0.5) { if (p.rb.isSleeping()) p.rb.wakeUp(); p.diam = 0; } else if (p.pos.y < y - 0.3) { p.rb.setTranslation({ x: p.pos.x, y: y + p.jari * 0.5, z: p.pos.z }, true); p.pos.y = y + p.jari * 0.5; p.tahan = 0.2; p.pernah = false; } }
+    for (const b of this.bangunan) { if (b.melayang || b.runtuh || b.lindungi || !b.siap) continue; let L = null; for (const c of b.isi) if (c.diam && c.akar) { const p = this.posisi(c, _w); if (galian(p.x, p.z) < -0.9) (L ||= []).push(c); } if (L) { for (const c of L) { c.akar = false; this._lepas([c], (rb, p, o) => { o.tahan = 0.2; }); } this.saat.lepas(b, L.length, b.pos); } }
   }
 
   _gambar() {
@@ -81,7 +87,7 @@ export class Kota {
   tambah({ jenis, x, z, rot = 0, lindungi = false, y = null, tumbuh = true, skala = 1 }) {
     const S = susun(jenis, this.tema, this.acak), R = this.R;
     const b = { jenis, nama: NAMA_BANGUNAN[jenis], x, z, rot, lindungi, skala, isi: [], berdiri: 0, awal: 0, runtuh: false, cek: false, lahir: this.waktu, tumbuh, pusatPutar: S.pusatPutar || null, rapuh: !!S.rapuh, sudut: 0, id: (this.idB = (this.idB || 0) + 1) };
-    b.pos = V(x, (y ?? tinggi(x, z)) + (S.melayang ? S.melayang : 0), z); b.q = new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), rot);
+    b.pos = V(x, (y ?? tinggiAsli(x, z)) + (S.melayang ? S.melayang : 0), z); b.q = new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), rot);
     b.body = this.w.createRigidBody(R.RigidBodyDesc.fixed().setTranslation(b.pos.x, b.pos.y, b.pos.z).setRotation(b.q));
     const warna = new THREE.Color(); let atas = 0, luar = 0;
     for (const p of S.isi) {
@@ -99,7 +105,7 @@ export class Kota {
     b.berdiri = b.awal = n; b.tinggi = atas; b.jari = luar; b.pusat = V(b.pos.x, b.pos.y + (S.melayang ? 1 : atas * 0.5), b.pos.z); b.radius = Math.hypot(luar, atas * 0.5); b.melayang = !!S.melayang;
     b.lapis = {}; for (const c of b.isi) if (!c.akar || !b.melayang) { const k = Math.floor(c.l.y / 1.8); (b.lapis[k] = b.lapis[k] || { n: 0 }).n++; }
     // tetangga yang hanya bersentuhan lewat bilah kincir tidak menopang
-    this._gambarB(b, tumbuh ? 0 : 1); this.bangunan.push(b); return b;
+    if (!b.melayang) this.dunia.uruk(x, z, luar + 1.5); this._gambarB(b, tumbuh ? 0 : 1); this.bangunan.push(b); return b;
   }
   _collider(c) {
     const R = this.R, u = c.u, d = c.geo === 'silinder' ? R.ColliderDesc.cylinder(u.y * 0.48, u.x * 0.48) : R.ColliderDesc.cuboid(u.x * 0.48, u.y * 0.48, u.z * 0.48);
@@ -162,8 +168,8 @@ export class Kota {
   // ledakan bola: potongan di dalam r lepas & terlempar, puing sampai 2r terdorong
   ledak(pos, r, kuat, { angkat = 0.35, hangus = 0, sebab = null, arah = null } = {}) {
     let n = 0;
-    for (const b of [...this.bangunan]) {
-      if (b.pusat.distanceTo(pos) > b.radius + r) continue;
+    const penuh = r; for (const b of [...this.bangunan]) {
+      r = b.lindungi ? penuh * this.lunak : penuh; if (b.pusat.distanceTo(pos) > b.radius + r) continue;
       const kena = []; for (const c of b.isi) if (c.diam) { const p = this.posisi(c, _w), d = Math.max(0, p.distanceTo(pos) - Math.cbrt(c.vol) * 0.35); if (d < r) kena.push([c, d]); else if (hangus && d < r * 1.5) { c.hangus = Math.max(c.hangus, hangus * (1 - (d - r) / (r * 0.5)) * 0.8); this._data(c); } }
       if (!kena.length) continue; b.sebab = sebab; n += kena.length;
       const pakai = new Set(kena.map(k => k[0])), ukur = kena.length > 70 || this.puing.length > this.maks * 0.7 ? 3 : 1.6;
@@ -171,7 +177,7 @@ export class Kota {
         for (const k of kel) if (hangus) { k.hangus = Math.max(k.hangus, hangus * (1 - d / r * 0.6)); this._data(k); }
         this._lepas(kel, (rb, p) => { const a = _v.subVectors(p, pos); const L = a.length() || 1; a.multiplyScalar(1 / L); if (arah) a.lerp(arah, 0.45).normalize(); a.y += angkat; const f = kuat * (1.15 - 0.75 * Math.min(1, L / r)) * (0.7 + this.acak() * 0.6); rb.setLinvel({ x: a.x * f, y: a.y * f, z: a.z * f }, true); rb.setAngvel({ x: (this.acak() - 0.5) * 9, y: (this.acak() - 0.5) * 9, z: (this.acak() - 0.5) * 9 }, true); }); }
       this.saat.lepas(b, kena.length, pos);
-    }
+    } r = penuh;
     for (const p of [...this.puing]) { if (p.mati || p.umur < 0.02) continue; const L = p.pos.distanceTo(pos); if (L > r * 2 + 1) continue; if (p.isi.length > 3 && L < r + p.jari) { for (const q of this._pecah(p, 1.5)) this._dorong(q, pos, r * 2, kuat, angkat); } else this._dorong(p, pos, r * 2, kuat, angkat); }
     return n;
   }
@@ -238,6 +244,7 @@ export class Kota {
   // ------------------------------------------------------------------ tiap frame
   langkah(dt, waktu) {
     if (dt <= 0) return; this.waktu += dt; this.uW.value = waktu;
+    this._tT -= dt; if (this.galiKe !== (this.dunia.galiKe || 0) && this._tT <= 0) { this._tT = 0.1; this.galiKe = this.dunia.galiKe; this._tanahBaru(); }
     this.w.timestep = Math.min(1 / 40, Math.max(1e-4, dt)); this.w.step();
     for (const b of this.bangunan) {
       if (!b.siap) this._gambarB(b, (this.waktu - b.lahir) / 1.5); else if (b.pusatPutar && !b.runtuh) { b.sudut += dt * 0.7; for (const c of b.isi) if (c.putar && c.diam) { _v.copy(c.l); _q.copy(c.lq); this._putarBilah(b, c); _v.applyQuaternion(b.q).add(b.pos); _q.premultiply(b.q); this._set(c, _m.compose(_v, _q, _s.copy(c.u))); } }
@@ -275,4 +282,4 @@ export class Kota {
     for (const b of this.bangunan) { if (b.runtuh) continue; const o = _v.subVectors(b.pusat, asal), t = o.dot(arah); if (t < 4 || t > maks) continue; const d = o.addScaledVector(arah, -t).length(), s = Math.max(0, d - b.radius * 0.55) / t; if (s < 0.085 && s * 10 + t * 0.002 < skor) { skor = s * 10 + t * 0.002; baik = b; } } return baik;
   }
 }
-const ZP = V(0, 0, 1), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion();
+const N_TANAH = 150, L_TANAH = 300, ZP = V(0, 0, 1), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion();

@@ -6,7 +6,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { Dunia, tinggi } from './dunia.js';
+import { Dunia, tinggi, tinggiAsli } from './dunia.js';
 import { Kota } from './kota.js';
 import { pegas } from './pose.js';
 import { Efek } from './efek.js';
@@ -17,13 +17,14 @@ export const MUTU = {
   hemat: { rumput: 17500, puing: 140, partikel: 0.35, bayangan: false, piksel: 0.85, msaa: 0, bloom: 1 },
 };
 const AKHIR = {
-  uniforms: { tDiffuse: { value: null }, uAsp: { value: 1.6 }, uT: { value: 0 }, uRiak: { value: Array.from({ length: 4 }, () => new THREE.Vector4()) }, uLensa: { value: Array.from({ length: 2 }, () => new THREE.Vector4()) }, uKilat: { value: new THREE.Vector4() }, uBentur: { value: 0 }, uWarnaB: { value: new THREE.Color('#fff') }, uVig: { value: 0.32 }, uAb: { value: 0 }, uSurya: { value: new THREE.Vector4() }, uWarnaS: { value: new THREE.Color() }, uGaris: { value: 0 }, uPudar: { value: 0 } },
+  uniforms: { tDiffuse: { value: null }, uAsp: { value: 1.6 }, uT: { value: 0 }, uRiak: { value: Array.from({ length: 4 }, () => new THREE.Vector4()) }, uLensa: { value: Array.from({ length: 2 }, () => new THREE.Vector4()) }, uKilat: { value: new THREE.Vector4() }, uBentur: { value: 0 }, uWarnaB: { value: new THREE.Color('#fff') }, uVig: { value: 0.32 }, uAb: { value: 0 }, uSurya: { value: new THREE.Vector4() }, uWarnaS: { value: new THREE.Color() }, uGaris: { value: 0 }, uPudar: { value: 0 }, uBelah: { value: new THREE.Vector4(1, 0, 0, 0) }, uSela: { value: 0 }, uWarnaBelah: { value: new THREE.Color('#fff') } },
   vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
   fragmentShader: /* glsl */`
-    varying vec2 vUv; uniform sampler2D tDiffuse; uniform float uAsp, uT, uBentur, uVig, uAb, uGaris, uPudar; uniform vec4 uRiak[4], uLensa[2], uKilat, uSurya; uniform vec3 uWarnaB, uWarnaS;
+    varying vec2 vUv; uniform sampler2D tDiffuse; uniform float uAsp, uT, uBentur, uVig, uAb, uGaris, uPudar; uniform vec4 uRiak[4], uLensa[2], uKilat, uSurya; uniform vec3 uWarnaB, uWarnaS, uWarnaBelah; uniform vec4 uBelah; uniform float uSela;
     float h(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
     void main() {
-      vec2 uv = vUv, g = vec2(0.); vec2 as = vec2(uAsp, 1.);
+      vec2 uv = vUv, g = vec2(0.); vec2 as = vec2(uAsp, 1.); float celah = 9.;
+      if (uBelah.w != 0. || uSela > 0.) { float d = dot((uv - .5) * as, uBelah.xy) - uBelah.z, s = d < 0. ? -1. : 1.; celah = abs(d) - uSela; uv += (vec2(-uBelah.y, uBelah.x) * s * uBelah.w - uBelah.xy * s * min(uSela, abs(d))) / as; }   // layar terbelah di satu garis: kedua sisinya bergeser berlawanan dan celahnya terbuka
       for (int i = 0; i < 4; i++) { vec4 r = uRiak[i]; if (r.w == 0.) continue; vec2 d = (uv - r.xy) * as; float l = length(d) + 1e-5, w = .035 + r.z * .22, x = (l - r.z) / w; g += d / l * exp(-x * x) * x * r.w * .06; }
       for (int i = 0; i < 2; i++) { vec4 r = uLensa[i]; if (r.w == 0.) continue; vec2 d = (uv - r.xy) * as; float l = length(d) + 1e-5; float k = smoothstep(r.z, 0., l) * r.w; float a = k * k * 1.6; mat2 m = mat2(cos(a), -sin(a), sin(a), cos(a)); g += d - m * d * (1. + k * .55); }
       uv -= g / as; uv = 1. - abs(1. - abs(uv)); vec2 ar = (uv - .5); float ab = min(uAb * .007 + length(g) * .05, .020);
@@ -31,7 +32,7 @@ const AKHIR = {
       if (uSurya.z > .01) { vec2 dl = (uSurya.xy - uv) / 12.; vec2 p = uv; float s = 0., w = 1.; for (int i = 0; i < 12; i++) { p += dl; vec3 q = texture2D(tDiffuse, clamp(p, .002, .998)).rgb; s += smoothstep(1.05, 2.4, max(q.r, max(q.g, q.b))) * w; w *= .90; } c += uWarnaS * s * .030 * uSurya.z; }
       if (uGaris > .01) { vec2 d = (vUv - .5) * as; float a = atan(d.y, d.x), l = length(d); float n = h(vec2(floor(a * 46.), floor(uT * 22.))); c += vec3(1.) * step(.80, n) * smoothstep(.42, .95, l) * uGaris * .55; }
       if (uBentur > .01) { float l = dot(c, vec3(.3, .55, .15)); float b = smoothstep(.30, .42, l); vec3 q = mix(uWarnaB * 1.4, vec3(.015, .02, .02), b); c = mix(c, q, uBentur); }
-      c = mix(c, uKilat.rgb * 1.6, clamp(uKilat.a, 0., .94) * (1. - step(.01, uBentur))); float v = length((vUv - .5) * vec2(1.05, 1.)); c *= 1. - uVig * smoothstep(.35, .86, v); c *= 1. - uPudar; c += (h(vUv + fract(uT)) - .5) * .012;
+      c = mix(c, uKilat.rgb * 1.6, clamp(uKilat.a, 0., .94) * (1. - step(.01, uBentur))); if (celah < .06) { c = mix(c, vec3(.004), smoothstep(.0012, -.0012, celah)); c += uWarnaBelah * (exp(-abs(celah) * 420.) * 1.6 + exp(-max(celah, 0.) * 60.) * .35) * min(1., (abs(uBelah.w) + uSela) * 90.); } float v = length((vUv - .5) * vec2(1.05, 1.)); c *= 1. - uVig * smoothstep(.35, .86, v); c *= 1. - uPudar; c += (h(vUv + fract(uT)) - .5) * .012;
       gl_FragColor = vec4(c, 1.); }`,
 };
 
@@ -42,7 +43,7 @@ export class Mesin {
     this.scene = new THREE.Scene(); this.kamera = new THREE.PerspectiveCamera(60, 1.6, 0.05, 900); this.scene.add(this.kamera);
     this.dunia = new Dunia(this.scene, tema, Q); this.efek = new Efek(this.scene, this.dunia, Q); this.kota = new Kota(RAPIER, this.dunia, this.scene, tema, Q);
     this.pihak = new THREE.Vector3(0, tinggi(0, 2) + 1.72, 2); this.sudut = { yaw: 0, pitch: -0.055 }; this.sudutMau = { yaw: 0, pitch: -0.055 }; this.pandang = 1; this._campur = 0; this.batasPitch = [-0.30, 0.22]; this.wSudut = 0;
-    this.guncang = 0; this.fovDorong = 0; this.lambatSisa = 0; this.lambatK = 1; this.skala = 1; this.skalaMau = 1; this.waktu = 0; this.nyata = 0; this.bentur = 0; this.garis = 0; this.tiap = []; this.jeda = false; this.lensa = []; this.gelap = 0; this.gelapMau = 0; this.kurangiGerak = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.guncang = 0; this.fovDorong = 0; this.lambatSisa = 0; this.lambatK = 1; this.skala = 1; this.skalaMau = 1; this.waktu = 0; this.nyata = 0; this.bentur = 0; this.garis = 0; this.tiap = []; this.jeda = false; this.lensa = []; this.sesudah = []; this.gelap = 0; this.gelapMau = 0; this.kurangiGerak = matchMedia('(prefers-reduced-motion: reduce)').matches;
     this._komposer(); addEventListener('resize', () => this.ukur()); this.ukur();
   }
   static async siapkan() { await RAPIER.init(); }
@@ -55,6 +56,13 @@ export class Mesin {
   }
   setMutu(m) { this.namaMutu = m; const Q = MUTU[m]; this.dunia.setMutu(Q); this.kota.maks = Q.puing; this.efek.kali = Q.partikel; this.scalaPiksel = 1; this._komposer(); this.ukur(); }
   ukur() { const w = this.lebar = innerWidth || 1200, h = this.tinggi = innerHeight || 700; const p = Math.min(devicePixelRatio || 1, MUTU[this.namaMutu].piksel) * (this.scalaPiksel || 1); this.renderer.setPixelRatio(p); this.renderer.setSize(w, h, false); this.komposer.setPixelRatio(p); this.komposer.setSize(w, h); this.kamera.aspect = w / h; this.fovDasar = w / h < 0.9 ? 74 : 60; this.akhir.uniforms.uAsp.value = w / h; }
+
+  // tanah tergerus bola berjari-jari r di (x, y, z); pohon dan batu di dalamnya tercabut dan hancur
+  gali(x, y, z, r, o) {
+    const g = this.dunia.gali(x, y, z, r, o), E = this.efek; for (const h of g.hilang) { if (h.pohon) { E.serpihan(h.p, 16, 11, '#6b7a35', 0.42 * h.s, { sebar: 1.6 * h.s }); E.serpihan(h.p, 7, 9, '#4b3a2b', 0.5 * h.s, { sebar: 0.8 }); E.debu(h.p, 4, 1.5, '#7c7a4a', { ukuran: 2.6 * h.s, laju: 6, atas: 0.6, umur: 1.8 }); } else E.serpihan(h.p, 8, 10, '#8b8a7c', 0.4 * h.s + 0.12); }
+    return g;
+  }
+  kawah(x, z, r, dalam, o) { const R = (r * r + dalam * dalam) / (2 * dalam); return this.gali(x, tinggiAsli(x, z) + R - dalam, z, R, o); }   // mangkuk: jari-jari bukaan r, dalamnya `dalam`
 
   getar(k) { this.guncang = Math.min(1.6, Math.max(this.guncang, k)); }
   lambat(k, lama) { this.lambatK = k; this.lambatSisa = lama; }
@@ -78,9 +86,11 @@ export class Mesin {
   }
   langkah(dtN) {                                       // dtN = detik nyata
     dtN = Math.max(0, Math.min(dtN, 0.05)); this.nyata += dtN; if (this.lambatSisa > 0) { this.lambatSisa -= dtN; this.skalaMau = this.lambatK; } else this.skalaMau = 1; this.skala += (this.skalaMau - this.skala) * (1 - Math.exp(-dtN * 14)); const dt = this.jeda ? 0 : dtN * this.skala; this.waktu += dt;
-    this._kamera(dtN); for (const f of this.tiap) f(dt, dtN); this.kota.langkah(dt, this.waktu); this.dunia.u.uHadap.value = -this.sudut.yaw; this.dunia.langkah(dt, this.waktu); this.kota.uWil.value = this.dunia.u.uWilayah.value; this.efek.langkah(dt, this.waktu, this.kamera); this._pasca(dtN);
+    this._kamera(dtN); for (const f of this.tiap) f(dt, dtN); this.kota.langkah(dt, this.waktu); { const c = this.kamera.position; this.dunia.u.uMata.value.set(c.x, c.z, Math.max(0, c.y - tinggi(c.x, c.z))); } this.dunia.u.uHadap.value = -this.sudut.yaw; this.dunia.langkah(dt, this.waktu); this.kota.uWil.value = this.dunia.u.uWilayah.value; this.efek.langkah(dt, this.waktu, this.kamera); this._pasca(dtN);
   }
-  gambar() { this.renderer.info.reset(); this.komposer.render(); }
+  gambar() { this.renderer.info.reset(); this.komposer.render(); for (const f of this.sesudah) f(); }
+  // belah layar pada garis lewat (x, y) dengan normal (nx, ny), satuan tinggi layar dari tengah, y ke atas; geser = sepanjang garis, sela = lebar celah
+  belah(nx, ny, c, geser, sela, warna) { const u = this.akhir.uniforms; u.uBelah.value.set(nx, ny, c, geser); u.uSela.value = sela; if (warna) u.uWarnaBelah.value.set(warna); }
   mulai() {
     let lalu = performance.now(), lambatan = 0, bagus = 0; const f = now => { this._raf = requestAnimationFrame(f); if (this.berhenti) { lalu = now; return; } const d = (now - lalu) / 1000; lalu = now; const a = performance.now(); this.langkah(d); this.gambar(); this.msCPU = (this.msCPU || 8) * 0.95 + (performance.now() - a) * 0.05; if (d > 0 && d < 0.3) this.fps = (this.fps || 60) * 0.92 + 0.08 / d;
       // turunkan resolusi pelan-pelan bila berat, naikkan lagi bila longgar
@@ -89,4 +99,4 @@ export class Mesin {
   simulasi(detik, fn, hz = 60) { const n = Math.round(detik * hz); for (let i = 0; i < n; i++) { fn?.(i / hz, i); this.langkah(1 / hz); } }
 }
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _y = new THREE.Vector3(0, 1, 0);
-export { tinggi, THREE };
+export { tinggi, tinggiAsli, THREE };

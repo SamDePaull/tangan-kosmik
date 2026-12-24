@@ -1,6 +1,6 @@
 // Kerangka permainan bersama: menu, HUD, bidikan, mode BEBAS & TANTANGAN, kamera, pengaturan. Tiap game mengisi lewat objek `game`.
-import { Mesin, MUTU, tinggi, THREE } from './mesin.js';
-import { segelBentuk, Pemain, V, jepit } from './pemain.js';
+import { Mesin, MUTU, tinggi, tinggiAsli, THREE } from './mesin.js';
+import { segelBentuk, Pemain, V, jepit, halus } from './pemain.js';
 import { Pelacak } from './pelacak.js';
 import { Suara } from './suara.js';
 import { gambarTangan } from './pose.js';
@@ -223,4 +223,4 @@ export class Permainan {
   uji() { return { simulasi: (d, f, hz) => this.mesin.simulasi(d, f, hz), gambar: () => this.mesin.gambar() }; }
 }
 const _p = new THREE.Vector3(), BATAS_PUTAR = 1.75, TARIK = 0.07, PUTAR = { a: -1, arrowleft: -1, d: 1, arrowright: 1 };   // radian ke tiap sisi; tombol untuk menoleh
-export { V, jepit, tinggi, THREE, gambarTangan, NAMA_BANGUNAN, aman };
+export { V, jepit, halus, tinggi, tinggiAsli, THREE, gambarTangan, NAMA_BANGUNAN, aman };
