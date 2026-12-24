@@ -43,7 +43,7 @@ export class Mesin {
     this.scene = new THREE.Scene(); this.kamera = new THREE.PerspectiveCamera(60, 1.6, 0.05, 900); this.scene.add(this.kamera);
     this.dunia = new Dunia(this.scene, tema, Q); this.efek = new Efek(this.scene, this.dunia, Q); this.kota = new Kota(RAPIER, this.dunia, this.scene, tema, Q);
     this.pihak = new THREE.Vector3(0, tinggi(0, 2) + 1.72, 2); this.sudut = { yaw: 0, pitch: -0.055 }; this.sudutMau = { yaw: 0, pitch: -0.055 }; this.pandang = 1; this._campur = 0; this.batasPitch = [-0.30, 0.22]; this.wSudut = 0;
-    this.guncang = 0; this.fovDorong = 0; this.lambatSisa = 0; this.lambatK = 1; this.skala = 1; this.skalaMau = 1; this.waktu = 0; this.nyata = 0; this.bentur = 0; this.garis = 0; this.tiap = []; this.jeda = false; this.lensa = []; this.sesudah = []; this.gelap = 0; this.gelapMau = 0; this.kurangiGerak = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.guncang = 0; this.fovDorong = 0; this.lambatSisa = 0; this.lambatK = 1; this.skala = 1; this.skalaMau = 1; this.waktu = 0; this.nyata = 0; this.bentur = 0; this.garis = 0; this.sebelum = []; this.tiap = []; this.jeda = false; this.batasYaw = 1.9; this.jauhBidik = 0; this.sumbat = null; this.fovGerak = 0; this.ayun = { x: 0, y: 0, roll: 0 }; this.lensa = []; this.sesudah = []; this.gelap = 0; this.gelapMau = 0; this.kurangiGerak = matchMedia('(prefers-reduced-motion: reduce)').matches;
     this._komposer(); addEventListener('resize', () => this.ukur()); this.ukur();
   }
   static async siapkan() { await RAPIER.init(); }
@@ -69,14 +69,23 @@ export class Mesin {
   benturan(k = 1, warna = '#fff') { if (this.kurangiGerak) return; this.bentur = k; this.akhir.uniforms.uWarnaB.value.set(warna); }
   layar(p) { const v = _a.copy(p).project(this.kamera); return { x: v.x * 0.5 + 0.5, y: v.y * 0.5 + 0.5, depan: v.z < 1 }; }
   sinar(x, y) { const d = new THREE.Vector3(x * 2 - 1, 1 - y * 2, 0.5).unproject(this.kamera).sub(this.kamera.position).normalize(); return { asal: this.kamera.position.clone(), arah: d }; }   // x, y layar 0..1 dari kiri-atas
-  titikTanah(asal, arah, maks = 160) { let t = 2; const p = new THREE.Vector3(); for (let i = 0; i < 220; i++) { p.copy(asal).addScaledVector(arah, t); if (p.y < tinggi(p.x, p.z)) break; t += 0.5 + t * 0.012; if (t > maks) break; } return p; }
+  titikTanah(asal, arah, maks = this.jauhBidik || 160) {
+    let t = 2, t0 = 0; const p = new THREE.Vector3(), di = t => p.copy(asal).addScaledVector(arah, t); for (let i = 0; i < 260; i++) { di(t); if (p.y < tinggi(p.x, p.z)) { if (this.jauhBidik) { for (let k = 0; k < 6; k++) { const m = (t0 + t) / 2; di(m); if (p.y < tinggi(p.x, p.z)) t = m; else t0 = m; } di(t); } break; } t0 = t; t += 0.5 + t * 0.012; if (t > maks) break; } return p;   // dari ketinggian langkahnya panjang, jadi titik temunya dihaluskan
+  }
 
   _kamera(dt) {
-    const s = this.sudut, m = this.sudutMau, v = this.vSudut ||= {}; m.yaw = Math.max(-1.9, Math.min(1.9, m.yaw)); m.pitch = Math.max(this.batasPitch[0], Math.min(this.batasPitch[1], m.pitch)); this._wS = (this._wS || 18) + ((this.wSudut || 18) - (this._wS || 18)) * (1 - Math.exp(-dt * 6)); const wy = Math.max(this.wSudut || 0, this._wS); s.yaw = pegas(v, 'yaw', s.yaw, m.yaw, wy, dt); s.pitch = pegas(v, 'pitch', s.pitch, m.pitch, this.wSudut || Math.max(11, wy - 7), dt); this._campur = pegas(v, 'campur', this._campur, this.pandang === 2 ? 1 : 0, 8, dt); const c = this._campur;
+    const s = this.sudut, m = this.sudutMau, v = this.vSudut ||= {}; m.yaw = Math.max(-this.batasYaw, Math.min(this.batasYaw, m.yaw)); m.pitch = Math.max(this.batasPitch[0], Math.min(this.batasPitch[1], m.pitch)); this._wS = (this._wS || 18) + ((this.wSudut || 18) - (this._wS || 18)) * (1 - Math.exp(-dt * 6)); const wy = Math.max(this.wSudut || 0, this._wS); s.yaw = pegas(v, 'yaw', s.yaw, m.yaw, wy, dt); s.pitch = pegas(v, 'pitch', s.pitch, m.pitch, this.wSudut || Math.max(11, wy - 7), dt); this._campur = pegas(v, 'campur', this._campur, this.pandang === 2 ? 1 : 0, 8, dt); const c = this._campur;
     const g = this.kurangiGerak ? this.guncang * 0.25 : this.guncang, t = this.nyata; this.guncang = Math.max(0, this.guncang - dt * (0.9 + this.guncang * 1.5)); const G = this._goncang = (this._goncang || 0) + (g * g - (this._goncang || 0)) * (1 - Math.exp(-dt * 26));
     const ox = (Math.sin(t * 43) + Math.sin(t * 27 + 2)) * 0.5 * G, oy = (Math.sin(t * 38 + 1) + Math.sin(t * 29 + 4)) * 0.5 * G, nafas = Math.sin(t * 1.3) * 0.008;
-    const cam = this.kamera; cam.rotation.set(s.pitch + oy * 0.035 - c * 0.045, s.yaw + ox * 0.035, ox * 0.03, 'YXZ'); const blk = _b.set(c * 0.72 + ox * 0.10, nafas + c * 0.42 + oy * 0.12, c * 2.55).applyAxisAngle(_y, s.yaw); cam.position.copy(this.pihak).add(blk);
-    this.fovDorong *= Math.exp(-dt * 4.5); this._fovH = (this._fovH || 0) + (this.fovDorong - (this._fovH || 0)) * (1 - Math.exp(-dt * 16)); cam.fov = this.fovDasar + this._fovH - c * 2; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+    const cam = this.kamera; cam.rotation.set(s.pitch + oy * 0.035 - c * 0.045, s.yaw + ox * 0.035, ox * 0.03, 'YXZ'); const blk = _b.set(c * 0.72 + ox * 0.10, nafas + c * 0.42 + oy * 0.12, c * 2.55);
+    if (this.sumbat) this._jelajahKamera(blk, cam, c, dt); blk.applyAxisAngle(_y, s.yaw); cam.position.copy(this.pihak).add(blk);
+    if (this.sumbat && c > 0.02) { const y = tinggi(cam.position.x, cam.position.z) + 0.4; if (cam.position.y < y) cam.position.y = y; }
+    this.fovDorong *= Math.exp(-dt * 4.5); this._fovH = (this._fovH || 0) + (this.fovDorong - (this._fovH || 0)) * (1 - Math.exp(-dt * 16)); cam.fov = this.fovDasar + this._fovH - c * 2 + this.fovGerak; cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+  }
+  // game yang pemainnya bergerak: ayunan langkah, kamera belakang yang mengitari pemain saat mendongak atau menunduk jauh, dan tidak masuk ke dalam dinding
+  _jelajahKamera(blk, cam, c, dt) {
+    const s = this.sudut, a = this.ayun; blk.x += a.x * (1 - c * 0.7); blk.y += a.y * (1 - c * 0.7); cam.rotation.z += a.roll; if (c < 0.02) return;
+    const lebih = s.pitch - Math.max(-0.30, Math.min(0.30, s.pitch)); if (lebih) blk.applyAxisAngle(_x, lebih * 0.86); const lega = this.sumbat(this.pihak, _c.copy(blk).applyAxisAngle(_y, s.yaw).add(this.pihak)); this._lega = (this._lega ?? 1) + (lega - (this._lega ?? 1)) * (1 - Math.exp(-dt * (lega < (this._lega ?? 1) ? 26 : 4))); blk.multiplyScalar(this._lega);
   }
   _pasca(dt) {
     const u = this.akhir.uniforms, E = this.efek; u.uT.value = this.nyata; let i = 0; for (const d of E.distorsi) { if (i >= 4) break; const p = this.layar(d.p); if (!p.depan) continue; const L = Math.max(1, d.p.distanceTo(this.kamera.position)), k = d.umur / d.lama; u.uRiak.value[i++].set(p.x, p.y, d.r / L * 0.85 * (1 - Math.pow(1 - k, 2.5)), d.kuat * (1 - k) * (1 - k)); } for (; i < 4; i++) u.uRiak.value[i].w = 0;
@@ -86,7 +95,7 @@ export class Mesin {
   }
   langkah(dtN) {                                       // dtN = detik nyata
     dtN = Math.max(0, Math.min(dtN, 0.05)); this.nyata += dtN; if (this.lambatSisa > 0) { this.lambatSisa -= dtN; this.skalaMau = this.lambatK; } else this.skalaMau = 1; this.skala += (this.skalaMau - this.skala) * (1 - Math.exp(-dtN * 14)); const dt = this.jeda ? 0 : dtN * this.skala; this.waktu += dt;
-    this._kamera(dtN); for (const f of this.tiap) f(dt, dtN); this.kota.langkah(dt, this.waktu); { const c = this.kamera.position; this.dunia.u.uMata.value.set(c.x, c.z, Math.max(0, c.y - tinggi(c.x, c.z))); } this.dunia.u.uHadap.value = -this.sudut.yaw; this.dunia.langkah(dt, this.waktu); this.kota.uWil.value = this.dunia.u.uWilayah.value; this.efek.langkah(dt, this.waktu, this.kamera); this._pasca(dtN);
+    for (const f of this.sebelum) f(dt, dtN); this._kamera(dtN); for (const f of this.tiap) f(dt, dtN); this.kota.langkah(dt, this.waktu); { const c = this.kamera.position; this.dunia.u.uMata.value.set(c.x, c.z, Math.max(0, c.y - tinggi(c.x, c.z))); } this.dunia.u.uHadap.value = -this.sudut.yaw; this.dunia.langkah(dt, this.waktu); this.kota.uWil.value = this.dunia.u.uWilayah.value; this.efek.langkah(dt, this.waktu, this.kamera); this._pasca(dtN);
   }
   gambar() { this.renderer.info.reset(); this.komposer.render(); for (const f of this.sesudah) f(); }
   // belah layar pada garis lewat (x, y) dengan normal (nx, ny), satuan tinggi layar dari tengah, y ke atas; geser = sepanjang garis, sela = lebar celah
@@ -98,5 +107,5 @@ export class Mesin {
   }
   simulasi(detik, fn, hz = 60) { const n = Math.round(detik * hz); for (let i = 0; i < n; i++) { fn?.(i / hz, i); this.langkah(1 / hz); } }
 }
-const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _y = new THREE.Vector3(0, 1, 0);
+const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _x = new THREE.Vector3(1, 0, 0), _y = new THREE.Vector3(0, 1, 0);
 export { tinggi, tinggiAsli, THREE };

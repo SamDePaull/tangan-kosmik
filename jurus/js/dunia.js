@@ -18,7 +18,7 @@ export const TEMA = {
 const GALI = { x0: -150, z0: -220, w: 300, h: 270, n: 384 }, GD = new Float32Array(GALI.n * GALI.n); let adaGali = false;
 const GLSL_GALI = /* glsl */`
   uniform sampler2D uGali; vec2 petakG(vec2 p) { return (p - vec2(${GALI.x0}., ${GALI.z0}.)) / vec2(${GALI.w}., ${GALI.h}.); } float galian(vec2 p) { return texture2D(uGali, petakG(p)).r; }`;
-const GLSL_TINGGI = GLSL_GALI + /* glsl */`
+export const GLSL_TINGGI = GLSL_GALI + /* glsl */`
   float tinggi(vec2 p) {
     float d = length(vec2(p.x, p.y + 60.));
     float t = smoothstep(78., 200., d);
@@ -132,6 +132,13 @@ export class Dunia {
     this.surya.shadow.mapSize.set(2048, 2048); this.surya.shadow.bias = -0.0006; this.surya.shadow.normalBias = 0.06;
     this.scene.add(this.langitCahaya, this.surya, this.surya.target);
     this.scene.fog = new THREE.FogExp2(T.kabut, T.kuatKabut);
+  }
+
+  // daerah bayangan mengikuti tempat yang dipandang pemain (x, z = pergeseran dari letak semula), digeser per titik peta supaya tepi bayangan tidak bergetar
+  pusatkanBayang(x, z) {
+    const s = this.surya, c = s.shadow.camera, n = s.shadow.mapSize.x, D = this.arahSurya; if (!this._sb) { const m = new THREE.Matrix4().lookAt(D, new THREE.Vector3(), new THREE.Vector3(0, 1, 0)); this._sb = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()]; m.extractBasis(...this._sb); this._sg = new THREE.Vector3(); }
+    const [X, Y] = this._sb, p = this._sg.set(x, 0, z), px = (c.right - c.left) / n, py = (c.top - c.bottom) / n, a = Math.round(p.dot(X) / px) * px, b = Math.round(p.dot(Y) / py) * py, d = p.dot(D); if (a === this._sa && b === this._sbb) return; this._sa = a; this._sbb = b;
+    s.target.position.set(0, 0, -52).addScaledVector(X, a).addScaledVector(Y, b).addScaledVector(D, d); s.position.copy(s.target.position).addScaledVector(D, 140);
   }
 
   _langit() {
@@ -255,7 +262,7 @@ export class Dunia {
         ${GLSL_TINGGI} ${GLSL_DERAU}
         void main() {
           vec2 pus = uMata.xy + vec2(sin(uHadap), -cos(uHadap)) * uS * .37, o = uS * (aTempat.xy + floor(pus / uS - aTempat.xy + .5)), dp = abs(o - pus) / uS * 2.; float jr = length(vec3(o - uMata.xy, uMata.z));
-          float ada = (1. - smoothstep(.86, 1., max(dp.x, dp.y) / (.74 + .26 * aLain.z))) * (1. - smoothstep(uS * .35, uS * .80, uMata.z)), gl = galian(o); ada *= 1. - smoothstep(.10, .38, abs(gl)); if (ada < .02) { gl_Position = vec4(2., 2., 2., 1.); return; }
+          float ada = (1. - smoothstep(.86, 1., max(dp.x, dp.y) / (.74 + .26 * aLain.z))) * (1. - smoothstep(uS * .35, uS * .80, uMata.z)) * (1. - smoothstep(8., 24., uMata.z)), gl = galian(o); ada *= 1. - smoothstep(.10, .38, abs(gl)); if (ada < .02) { gl_Position = vec4(2., 2., 2., 1.); return; }
           float t = position.y; vTi = t; vAcak = aLain.y; float y0 = tinggi(o);
           vec4 bk = texture2D(uBekas, (o - vec2(${LUAS.x0}., ${LUAS.z0}.)) / vec2(${LUAS.w}., ${LUAS.h}.)); vHangus = bk.r;
           float tg = aTempat.w * ada * mix(1., 1.25, smoothstep(32., 48., jr)) * (.75 + .6 * ns(o * .09)) * (1. - smoothstep(.35, .85, bk.r) * .93);
@@ -344,7 +351,7 @@ export class Dunia {
     const n = 3400, p = new Float32Array(n * 3), c = new Float32Array(n * 3), pt = new Float32Array(n), pal = (this.namaTema === 'pagi' ? ['#ffffff', '#ffd84a', '#f58fa0'] : ['#ffe9b8', '#ff9d5c', '#f4f0e0']).map(v => new THREE.Color(v));
     for (let i = 0; i < n; i++) { p.set([R(), 0.52 + R() * 0.28, R()], i * 3); pt[i] = PETAK_BUNGA[i % 3 ? 0 : 1]; pal[Math.floor(R() * 3)].toArray(c, i * 3); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.setAttribute('aS', new THREE.BufferAttribute(pt, 1));
-    const m = new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: `attribute vec3 color; attribute float aS; varying vec3 vC; varying float vJ, vH; uniform float uWaktu, uHadap; uniform vec3 uMata; uniform sampler2D uBekas; ${GLSL_TINGGI} void main(){ vC = color; vec2 pus = uMata.xy + vec2(sin(uHadap), -cos(uHadap)) * aS * .36, o = aS * (position.xz + floor(pus / aS - position.xz + .5)), dp = abs(o - pus) / aS * 2.; vec3 q = vec3(o.x, tinggi(o) + position.y, o.y); q.x += sin(uWaktu * 2. + o.y) * .07; vec4 bk = texture2D(uBekas, (o - vec2(${LUAS.x0}., ${LUAS.z0}.)) / vec2(${LUAS.w}., ${LUAS.h}.)); vH = max(max(bk.r, bk.g), abs(galian(o)) * 3.); vec4 v = viewMatrix * vec4(q, 1.); vJ = -v.z; gl_Position = projectionMatrix * v; gl_PointSize = clamp(130. / -v.z, 1.5, 15.) * (1. - smoothstep(.88, 1., max(dp.x, dp.y))); }`,
+    const m = new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: `attribute vec3 color; attribute float aS; varying vec3 vC; varying float vJ, vH; uniform float uWaktu, uHadap; uniform vec3 uMata; uniform sampler2D uBekas; ${GLSL_TINGGI} void main(){ vC = color; vec2 pus = uMata.xy + vec2(sin(uHadap), -cos(uHadap)) * aS * .36, o = aS * (position.xz + floor(pus / aS - position.xz + .5)), dp = abs(o - pus) / aS * 2.; vec3 q = vec3(o.x, tinggi(o) + position.y, o.y); q.x += sin(uWaktu * 2. + o.y) * .07; vec4 bk = texture2D(uBekas, (o - vec2(${LUAS.x0}., ${LUAS.z0}.)) / vec2(${LUAS.w}., ${LUAS.h}.)); vH = max(max(bk.r, bk.g), abs(galian(o)) * 3.); vec4 v = viewMatrix * vec4(q, 1.); vJ = -v.z; gl_Position = projectionMatrix * v; gl_PointSize = clamp(130. / -v.z, 1.5, 15.) * (1. - smoothstep(.88, 1., max(dp.x, dp.y))) * (1. - smoothstep(9., 26., uMata.z)); if (gl_PointSize < .4) gl_Position = vec4(2., 2., 2., 1.); }`,
       fragmentShader: 'varying vec3 vC; varying float vJ, vH; uniform vec3 uKabut; uniform float uWilayah, uGelap; void main(){ if (vH > .3) discard; vec2 q = gl_PointCoord - .5; float a = atan(q.y, q.x), r = length(q); if (r > .30 + .16 * cos(a * 5.)) discard; vec3 c = mix(vC, vec3(1., .75, .2), step(r, .12)); gl_FragColor = vec4(mix(c * (1. - max(uWilayah * .62, uGelap * .80)), uKabut, clamp(vJ / 170., 0., .7)), 1.); }' });
     const b = this.bunga = new THREE.Points(g, m); b.frustumCulled = false; this.scene.add(b); g.setDrawRange(0, this.jumlahBunga || n);
   }
@@ -361,7 +368,7 @@ export class Dunia {
   }
 
   langkah(dt, waktu) {
-    if (this.urukan.length && dt) this._urukLangkah(dt); const tm = this.u.uMata.value.z; for (const o of this.rumput) o.visible = tm < o.userData.S * 0.8;
+    if (this.urukan.length && dt) this._urukLangkah(dt); const tm = this.u.uMata.value.z; for (const o of this.rumput) o.visible = tm < Math.min(24, o.userData.S * 0.8); this.bunga.visible = tm < 26;
     if (this.adaPanas && (this._tPanas += dt) > 0.12) { this._tPanas = 0; const d = this.dB; let ada = false; for (let i = 2; i < d.length; i += 4) if (d[i] | d[i + 1]) { ada = true; d[i] = Math.max(0, d[i] - 2); d[i + 1] = Math.max(0, d[i + 1] - 2); } this.adaPanas = ada; this.tB.needsUpdate = true; }
     this.u.uWaktu.value = waktu; const uG = this.u.uGelap; if (this.gelapMau > 0 || uG.value > 0) { if (uG.value < 0.02) this.u.uWarnaGelap.value.copy(this.warnaGelapMau); else this.u.uWarnaGelap.value.lerp(this.warnaGelapMau, 1 - Math.exp(-dt * 5)); uG.value += (this.gelapMau - uG.value) * (1 - Math.exp(-dt * (this.gelapMau > uG.value ? 6 : 1.7))); if (!this.gelapMau && uG.value < 0.004) uG.value = 0; this._terapGelap(); }
     this.gelombang = this.gelombang.filter(g => (g.r += g.laju * dt) < g.sampai);

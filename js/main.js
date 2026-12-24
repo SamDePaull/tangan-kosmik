@@ -28,7 +28,7 @@ const LEVEL = [
 ];
 const gambar = s => gambarTangan(s);
 const game = {
-  id: 'kosmik', tema: 'senja', gaya: 'kosmik', logo: logoSamLabs(), judul: 'Tangan<br>Kosmik', sub: 'Bentuk segel dengan jarimu di depan kamera, isi tenaganya, lalu dorong. Padang senja ini akan runtuh.', segel: JURUS.map(j => j.segel), alias: { bulan: 'jentik' }, geser: true,
+  id: 'kosmik', tema: 'senja', gaya: 'kosmik', logo: logoSamLabs(), judul: 'Tangan<br>Kosmik', sub: 'Bentuk segel dengan jarimu di depan kamera, isi tenaganya, lalu dorong. Padang senja ini akan runtuh.', segel: JURUS.map(j => j.segel), alias: { bulan: 'jentik' }, geser: true, jelajah: true,
   warna: { cahaya: '#6db4ff', kain: '#1b1d22', kain2: '#24262c', tepi: '#cfd3da', lengan: '#363842', celana: '#77745f', aksen: '#ffb14a', rambut: '#f2f4f7' }, namaSegel: Object.fromEntries(JURUS.map(j => [j.segel, j.inggris])),
   huruf: JURUS.map(j => j.kanji).join(''),
   suara: { folder: new URL('../suara/', import.meta.url).href, efek: { tembak: 2, menciut: 1, gerhana: 2, wilayah: 1, meteor: 2, bunga: 2 }, seru: { mugen: 'むかげんじゅじゅつ、むげん', rakka: 'ひでん、らっかのじょう', junten: 'じゅつしきじゅんてん', ao: 'あお', hanten: 'じゅつしきはんてん', aka: 'あか', mantra: 'くこう、へんこう、からすとしょうみょう、ひょうりのはざま', murasaki: 'きょしき、むらさき', ryoiki: 'りょういきてんかい', muryo: 'むりょうくうしょ' } },

@@ -121,7 +121,7 @@ export class Pemain {
 
   // ------------------------------------------------------------------ menempatkan tangan & badan
   langkah(dt, dtN) {
-    this.t += dtN; const cam = this.m.kamera, c = this.m._campur, a = cam.aspect, tf = Math.tan(cam.fov * Math.PI / 360);
+    this.t += dtN; const cam = this.m.kamera, c = this.m._campur, a = cam.aspect, tf = Math.tan(cam.fov * Math.PI / 360); this._gerakBadan(dtN, c);   // badan lebih dulu: tangan dan lengan orang ketiga menempel padanya
     for (const h of Object.values(this.tangan)) {
       const g = h.model.grup, arahX = h.sisi === 'kanan' ? 1 : -1; h.hadir = pegas(h.gr, 'hadir', h.hadir, h.ada && !this.sembunyi && !(this.sembunyiKiri && h.sisi === 'kiri') ? 1 : 0, 17, dtN); g.visible = c > 0.35 ? !this.sembunyi : h.hadir > 0.02; h.vUlur += (-h.ulur * 95 - h.vUlur * 13) * dtN; h.ulur += h.vUlur * dtN; h.dorong += (h.ulur - h.dorong) * (1 - Math.exp(-dtN * 24)); const U = jepit(h.dorong, -0.15, 1);
       // orang ketiga: tangan yang tidak terlihat kamera turun santai ke samping badan, bukan hilang
@@ -140,7 +140,6 @@ export class Pemain {
       h.lampu.position.copy(h.ujung).addScaledVector(_c.set(0, 0, 1).applyQuaternion(cam.quaternion), 0.12); h.lampu.color.copy(h.warna); h.lampu.intensity = h.isi * this.sinar * (0.85 + 0.15 * Math.sin(this.t * 31)) * h.hadir;
       this._lengan(h, c, ak, sk);
     }
-    this._gerakBadan(dtN, c);
   }
 
   // ------------------------------------------------------------------ badan
@@ -169,9 +168,10 @@ export class Pemain {
       // celana kargo longgar: saku samping, tali menjuntai, sneaker putih bersol tebal
       const kargo = polos(W.celana || '#77745f', 0.95), hitam = polos('#17181c', 0.8), putih = polos('#eceae4', 0.6), sol = polos(W.aksen || '#ffb14a', 0.6);
       T(kusut(L([[0.0, 0.68], [0.150, 0.70], [0.168, 0.77], [0.156, 0.86]], 32), 0.003), kargo).scale.z = 0.77;
-      for (const s of [-1, 1]) { const x = s * 0.098, kk = kusut(L([[0.060, 0.075], [0.092, 0.085], [0.100, 0.13], [0.086, 0.18], [0.106, 0.24], [0.112, 0.40], [0.110, 0.56], [0.106, 0.72], [0.070, 0.80]], 24), 0.007); T(kk, kargo, x, 0, 0); const sk = new THREE.BoxGeometry(0.038, 0.155, 0.125, 1, 1, 1); T(sk, kargo, x + s * 0.104, 0.50, 0.012); T(new THREE.BoxGeometry(0.044, 0.042, 0.132), kargo, x + s * 0.104, 0.570, 0.012); T(new THREE.BoxGeometry(0.047, 0.012, 0.020), hitam, x + s * 0.104, 0.546, 0.060);
-        const sp = new THREE.CapsuleGeometry(0.052, 0.15, 6, 16); sp.rotateX(Math.PI / 2); sp.scale(0.96, 0.92, 1); T(sp, putih, x, 0.062, -0.045); T(new THREE.BoxGeometry(0.112, 0.036, 0.265), sol, x, 0.018, -0.045); T(new THREE.BoxGeometry(0.060, 0.055, 0.014), hitam, x, 0.082, 0.082); }
-      for (const [x, z, p, m] of [[0.150, 0.075, 0.34, putih], [-0.135, 0.095, 0.24, hitam]]) { const g = new THREE.PlaneGeometry(0.013, p, 1, 10); g.translate(0, -p / 2, 0); T(g, lambai(m.clone(), 0, 0.9), x, 0.80, z + 0.03); }
+      this.kakiS = {}; for (const s of [-1, 1]) {   // tiap kaki berputar di pinggul, betisnya di lutut
+        const x = s * 0.098, paha = bagian(kaki, 0.80), betis = bagian(paha, 0.41); this.kakiS[s] = { paha, betis }; wadah = betis; T(kusut(L([[0.060, 0.075], [0.092, 0.085], [0.100, 0.13], [0.086, 0.18], [0.106, 0.24], [0.112, 0.40], [0.104, 0.455], [0.070, 0.485]], 24), 0.007), kargo, x, 0, 0); wadah = paha; T(kusut(L([[0.066, 0.335], [0.103, 0.365], [0.1115, 0.41], [0.110, 0.56], [0.106, 0.72], [0.070, 0.80]], 24), 0.007), kargo, x, 0, 0); const sk = new THREE.BoxGeometry(0.038, 0.155, 0.125, 1, 1, 1); T(sk, kargo, x + s * 0.104, 0.50, 0.012); T(new THREE.BoxGeometry(0.044, 0.042, 0.132), kargo, x + s * 0.104, 0.570, 0.012); T(new THREE.BoxGeometry(0.047, 0.012, 0.020), hitam, x + s * 0.104, 0.546, 0.060);
+        wadah = betis; const sp = new THREE.CapsuleGeometry(0.052, 0.15, 6, 16); sp.rotateX(Math.PI / 2); sp.scale(0.96, 0.92, 1); T(sp, putih, x, 0.062, -0.045); T(new THREE.BoxGeometry(0.112, 0.036, 0.265), sol, x, 0.018, -0.045); T(new THREE.BoxGeometry(0.060, 0.055, 0.014), hitam, x, 0.082, 0.082); }
+      wadah = kaki; for (const [x, z, p, m] of [[0.150, 0.075, 0.34, putih], [-0.135, 0.095, 0.24, hitam]]) { const g = new THREE.PlaneGeometry(0.013, p, 1, 10); g.translate(0, -p / 2, 0); T(g, lambai(m.clone(), 0, 0.9), x, 0.80, z + 0.03); }
       wadah = kep;
       // kepala: telinga beranting, rambut cepak putih yang menipis ke tengkuk dan pelipis
       kepala.scale(1, 1, 1.06); const kp = kepala.attributes.position; for (let i = 0; i < kp.count; i++) { const y = kp.getY(i), b = Math.max(0, -y / 0.12); kp.setX(i, kp.getX(i) * (1 - 0.20 * b * b)); kp.setZ(i, kp.getZ(i) * (1 - 0.16 * b * b) - 0.012 * b); } kepala.computeVertexNormals();
@@ -203,15 +203,20 @@ export class Pemain {
     }
     M.lenganKe(_c.subVectors(siku, per).applyQuaternion(_q3.copy(M.grup.quaternion).invert()).normalize()); _y.set(0, 0, 1).applyQuaternion(M.grup.quaternion); L.atur(bahu, siku, per, _y, sk);
   }
+  // berjalan: paha berayun dan lutut menekuk saat kaki maju; melayang: satu lutut terangkat, kaki menjuntai ke belakang
+  _kaki(J, sa, t) {
+    if (!this.kakiS) return; const g = (1 - sa) * jepit(J.laju / 8, 0, 1), mundur = J.condong < -0.01 ? -1 : 1, v = jepit(J.laju / 25, 0, 1); for (const s of [-1, 1]) { const f = J.langkahKaki + (s > 0 ? 0 : Math.PI), K = this.kakiS[s]; K.paha.rotation.x = Math.sin(f) * 0.66 * g * mundur + sa * ((s > 0 ? 0.42 : -0.05) * (1 - v) - 0.10 * v + Math.sin(t * 1.35 + s) * 0.05); K.betis.rotation.x = -(0.20 + 0.95 * Math.max(0, Math.cos(f) * mundur)) * g - sa * ((s > 0 ? 0.85 : 0.22) * (1 - v) + (s > 0 ? 0.35 : 0.12) * v); K.paha.rotation.z = s * 0.03 * sa; }
+  }
   // napas, menoleh dan condong ke bidikan, merendah saat mengisi, menghentak saat jurus lepas
   _gerakBadan(dt, c) {
     const B = this.badan, P = this.m.pihak, { kanan: R, kiri: K } = this.tangan, t = this.t, A = this.atas, KP = this.kepalaG; B.visible = c > 0.35 && !this.sembunyi; const g = Math.max(R.isi, K.isi); this.uB.uW.value = t; this.uB.uG.value += (g - this.uB.uG.value) * (1 - Math.exp(-dt * 5));
     if (this.uB.uPijar) { this.uB.uIsi.value = this.uB.uG.value; this.uB.uPijar.value.copy((R.isi >= K.isi ? R : K).warna); }
     const q = this.gerak ||= { yaw: 0, x: 0, y: 0, ada: 0, isi: 0 }, u = K.isi > R.isi || !R.ada && K.ada ? K : R, k = 1 - Math.exp(-dt * 7), ada = Math.max(R.angkat, K.angkat), tolak = Math.max(0, R.dorong), tolakK = Math.max(0, K.dorong), hentak = Math.max(tolak, tolakK), diam = this.m.kurangiGerak ? 0.3 : 1;
-    q.yaw += (this.m.sudut.yaw - q.yaw) * (1 - Math.exp(-dt * 9)); q.x += ((u.bidik.x - 0.5) * ada - q.x) * k; q.y += ((u.bidik.y - 0.45) * ada - q.y) * k; q.isi += (g - q.isi) * k; const napas = Math.sin(t * (1.5 + q.isi * 1.6)) * diam, santai = 1 - ada;
-    B.position.set(P.x, tinggi(P.x, P.z) - 0.02 - q.isi * 0.035 - hentak * 0.03, P.z); B.rotation.set(0, q.yaw, Math.sin(t * 0.52) * 0.007 * diam);
+    if (Math.abs(this.m.sudut.yaw - q.yaw) > Math.PI) q.yaw += Math.round((this.m.sudut.yaw - q.yaw) / 6.28319) * 6.28319; q.yaw += (this.m.sudut.yaw - q.yaw) * (1 - Math.exp(-dt * 9)); q.x += ((u.bidik.x - 0.5) * ada - q.x) * k; q.y += ((u.bidik.y - 0.45) * ada - q.y) * k; q.isi += (g - q.isi) * k; const napas = Math.sin(t * (1.5 + q.isi * 1.6)) * diam, santai = 1 - ada;
+    const J = this.jelajah, cd = J ? J.condong + 0.06 * J.udara : 0, sa = J ? J.udara : 0; B.position.set(P.x, P.y - 1.74 - q.isi * 0.035 - hentak * 0.03, P.z); B.rotation.set(-cd, q.yaw, Math.sin(t * 0.52) * 0.007 * diam - (J ? J.kelir * 2.2 : 0), 'YXZ');
+    if (J) { B.position.y += LEHER * (1 - Math.cos(cd)) + (this.m.ayun.y * 0.7 + sa * Math.sin(t * 1.35) * 0.035) * diam; B.position.x += Math.sin(q.yaw) * LEHER * Math.sin(cd); B.position.z += Math.cos(q.yaw) * LEHER * Math.sin(cd); this._kaki(J, sa, t); }   // condong bertumpu di leher, jadi kakinya yang tertinggal di belakang
     A.position.set(Math.sin(t * 0.52) * 0.010 * diam, PINGGANG + napas * 0.0035, -q.isi * 0.02 - hentak * 0.05); A.rotation.set(-0.02 - q.isi * 0.09 - hentak * 0.16 + napas * 0.006, -q.x * 0.55 + (tolak - tolakK) * 0.34, -q.x * 0.10 + Math.sin(t * 0.7) * 0.008 * diam); A.scale.set(1 + napas * 0.007, 1, 1 + napas * 0.014);
-    KP.rotation.set(-q.y * 0.42 + q.isi * 0.05 + hentak * 0.08 + santai * Math.sin(t * 0.31) * 0.03, -q.x * 0.45 + santai * Math.sin(t * 0.37) * 0.24 * diam, q.x * 0.05); B.updateMatrixWorld(true);
+    KP.rotation.set(-q.y * 0.42 + q.isi * 0.05 + hentak * 0.08 + santai * Math.sin(t * 0.31) * 0.03 + cd * 0.8, -q.x * 0.45 + santai * Math.sin(t * 0.37) * 0.24 * diam, q.x * 0.05); B.updateMatrixWorld(true);
   }
 }
 const TEKUK = 0.24, BAHU = { x: 0.200, y: 1.352 }, basis = (x, y, z) => new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(V(...x), V(...y), V(...z)));

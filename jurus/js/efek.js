@@ -1,6 +1,6 @@
 // Efek visual: partikel di GPU (posisi dihitung di shader dari waktu lahir), serpihan, bola api, cincin kejut, kubah, pilar, kilat, petir, batu melayang.
 import * as THREE from 'three';
-import { tinggi } from './dunia.js';
+import { tinggi, GLSL_TINGGI } from './dunia.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), C = v => v.isColor ? v : new THREE.Color(v), rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
 export const DERAU3 = /* glsl */`
@@ -10,16 +10,16 @@ export const DERAU3 = /* glsl */`
   float fbm3(vec3 p) { return n31(p) * .55 + n31(p * 2.1 + 7.) * .28 + n31(p * 4.3 + 3.) * .17; }`;
 
 const VERT_P = /* glsl */`
-  attribute vec4 aP0, aV, aW, aC, aX; uniform float uT; varying vec2 vUv; varying vec4 vC; varying vec3 vI, vW; varying float vJ;
-  void main() {
+  attribute vec4 aP0, aV, aW, aC, aX; uniform float uT, uLembut; varying vec2 vUv; varying vec4 vC; varying vec3 vI, vW; varying float vJ, vDt; ${GLSL_TINGGI}
+  void main() { vDt = 9.;
     float tt = uT - aP0.w, u = tt / aV.w; if (u < 0. || u >= 1.) { gl_Position = vec4(2., 2., 2., 1.); return; }
     vUv = uv * 2. - 1.; vC = aC; vI = vec3(u, aW.z, aW.w); vec3 p, vel; float k = max(aX.x, .001);
     if (aW.z > 3.5) { float s = pow(1. - u, 1.6), a = u * aX.y + aX.z; vec3 o = aV.xyz * s; float ca = cos(a), sa = sin(a); o.xz = mat2(ca, -sa, sa, ca) * o.xz; p = aP0.xyz + o; vel = -o + vec3(-o.z, 0., o.x) * .8; }
     else { float e = exp(-k * tt); p = aP0.xyz + aV.xyz * (1. - e) / k + vec3(0., -.5 * aX.y * tt * tt, 0.); vel = aV.xyz * e + vec3(0., -aX.y * tt, 0.); }
-    vW = p; float sz = mix(aW.x, aW.y, aW.z > 1.5 && aW.z < 3.5 ? 1. - pow(1. - u, 2.2) : u);
+    float sz = mix(aW.x, aW.y, aW.z > 1.5 && aW.z < 3.5 ? 1. - pow(1. - u, 2.2) : u); if (uLembut > .5 && aW.z > 1.5 && aW.z < 3.5) p.y = max(p.y, tinggi(p.xz) + sz * .34); vW = p;
     vec4 mv = viewMatrix * vec4(p, 1.); vJ = -mv.z; vec2 q = position.xy * 2.; if (aW.z > 1.5 && aW.z < 3.5) { sz *= smoothstep(1.5, 9., vJ); if (vJ < 1.6) { gl_Position = vec4(2., 2., 2., 1.); return; } }
     if (aW.z < .5 || aW.z > 3.5) { vec3 vv = (viewMatrix * vec4(vel, 0.)).xyz; float L = length(vv.xy) + .0001; vec2 d = vv.xy / L; float st = 1. + min(L * aX.w, 9.); mv.xy += (d * q.x * st + vec2(-d.y, d.x) * q.y) * sz; }
-    else { float r = aX.z + tt * aX.w, c = cos(r), s = sin(r); mv.xy += mat2(c, s, -s, c) * q * sz; }
+    else { float r = aX.z + tt * aX.w, c = cos(r), s = sin(r); vec2 o = mat2(c, s, -s, c) * q * sz; mv.xy += o; if (uLembut > .5 && aW.z > 1.5) { vec3 w = p + vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]) * o.x + vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]) * o.y; vDt = (w.y - tinggi(w.xz)) / sz; } }   // asap menipis di permukaan tanah, bukan terpotong lurus
     gl_Position = projectionMatrix * mv; }`;
 
 export class Partikel {
@@ -64,10 +64,10 @@ class Petir {
 export class Efek {
   constructor(scene, dunia, mutu) {
     this.scene = scene; this.dunia = dunia; this.t = 0; this.kali = mutu.partikel; this.aktif = [];
-    this.u = { uT: { value: 0 }, uSuryaV: { value: V(0, 1, 0) }, uWarnaSurya: dunia.u.uWarnaSurya, uKabut: dunia.u.uKabut, uWilayah: dunia.u.uWilayah, uGelap: dunia.u.uGelap, uTerang: dunia.u.uTerang, uWarnaTerang: dunia.u.uWarnaTerang, uWarnaGelap: dunia.u.uWarnaGelap, uSorot: { value: 0 } };
+    this.u = { uT: { value: 0 }, uSuryaV: { value: V(0, 1, 0) }, uWarnaSurya: dunia.u.uWarnaSurya, uKabut: dunia.u.uKabut, uWilayah: dunia.u.uWilayah, uGelap: dunia.u.uGelap, uTerang: dunia.u.uTerang, uWarnaTerang: dunia.u.uWarnaTerang, uWarnaGelap: dunia.u.uWarnaGelap, uSorot: { value: 0 }, uGali: dunia.u.uGali, uLembut: { value: 0 } };
     this.sinar = new Partikel(9000, /* glsl */`varying vec2 vUv; varying vec4 vC; varying vec3 vI; void main() { float r = length(vUv); if (r > 1.) discard; float a = vI.y < .5 || vI.y > 3.5 ? pow(1. - r, 1.6) * 1.6 : exp(-r * r * 4.5) - .011; float f = vI.y > 3.5 ? smoothstep(0., .25, vI.x) : 1. - smoothstep(.55, 1., vI.x); a *= f; gl_FragColor = vec4(vC.rgb * vC.a * (a + a * a * 1.4), 1.); }`, THREE.AdditiveBlending, this.u, 6);
-    this.asap = new Partikel(2400, /* glsl */`varying vec2 vUv; varying vec4 vC; varying vec3 vI, vW; varying float vJ; uniform vec3 uSuryaV, uWarnaSurya, uKabut, uWarnaTerang, uWarnaGelap; uniform vec4 uTerang; uniform float uT, uWilayah, uGelap, uSorot; ${DERAU3}
-      void main() { float r = length(vUv); if (r > 1.) discard; float u = vI.x; if (1.475 - r < .10 + u * .42) discard; vec3 pn = vec3(vUv * 1.7 + vI.z * 31., vI.z * 9. + uT * .16 + u * .5); float n = n31(pn) * .62 + n31(pn * 2.4 + 7.) * .38; float isi = 1. - r + (n - .5) * .95; float a = smoothstep(.10 + u * .42, .30 + u * .55, isi) * vC.a * (1. - smoothstep(.45, 1., u)) * smoothstep(0., .05, u); if (a < .004) discard;
+    this.asap = new Partikel(2400, /* glsl */`varying vec2 vUv; varying vec4 vC; varying vec3 vI, vW; varying float vJ, vDt; uniform vec3 uSuryaV, uWarnaSurya, uKabut, uWarnaTerang, uWarnaGelap; uniform vec4 uTerang; uniform float uT, uWilayah, uGelap, uSorot; ${DERAU3}
+      void main() { float r = length(vUv); if (r > 1.) discard; float u = vI.x; if (1.475 - r < .10 + u * .42) discard; vec3 pn = vec3(vUv * 1.7 + vI.z * 31., vI.z * 9. + uT * .16 + u * .5); float n = n31(pn) * .62 + n31(pn * 2.4 + 7.) * .38; float isi = 1. - r + (n - .5) * .95; float a = smoothstep(.10 + u * .42, .30 + u * .55, isi) * vC.a * (1. - smoothstep(.45, 1., u)) * smoothstep(0., .05, u) * smoothstep(-.03, .12, vDt); if (a < .004) discard;
         vec3 nn = normalize(vec3(vUv + (n - .5) * 1.1, sqrt(max(0., 1. - r * r)) + .2)); float l = dot(nn, uSuryaV) * .5 + .5; l = mix(l, smoothstep(.42, .62, l), .45); vec3 c = vC.rgb * mix(vec3(.34, .36, .40), vec3(1.05) + uWarnaSurya * .28, l);
         if (vI.y > 2.5) { float p = clamp((1. - u * 1.75) * 1.5 + (n - .5) * 1.5 + (.42 - r) * .7, 0., 1.6); vec3 api = mix(vec3(.10, .07, .06), vC.rgb, smoothstep(.15, .62, p)); api = mix(api, mix(vC.rgb, vec3(1., .95, .75), .65) * 2.6, smoothstep(.62, 1.15, p)); c = api * (1. + smoothstep(.3, 1., p) * 1.5); }
         c = mix(c * (1. - max(uWilayah * .55, uGelap * .45)), uKabut * (1. - uWilayah * .8), clamp(vJ / 260., 0., .55)); c += (vC.rgb + .06) * uWarnaGelap * uGelap * uSorot * (.10 + .50 * l); if (uSorot * uTerang.w > .01) { vec3 q = vW - uTerang.xyz; c += (vC.rgb + .10) * uWarnaTerang * uTerang.w * uSorot * exp(-dot(q, q) / 700.) * (.35 + .65 * l); } gl_FragColor = vec4(c, a); }`, THREE.NormalBlending, this.u, 5);
