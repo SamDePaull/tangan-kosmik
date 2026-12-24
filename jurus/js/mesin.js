@@ -4,7 +4,6 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { Dunia, tinggi, tinggiAsli } from './dunia.js';
 import { Kota } from './kota.js';
@@ -33,8 +32,13 @@ const AKHIR = {
       if (uGaris > .01) { vec2 d = (vUv - .5) * as; float a = atan(d.y, d.x), l = length(d); float n = h(vec2(floor(a * 46.), floor(uT * 22.))); c += vec3(1.) * step(.80, n) * smoothstep(.42, .95, l) * uGaris * .55; }
       if (uBentur > .01) { float l = dot(c, vec3(.3, .55, .15)); float b = smoothstep(.30, .42, l); vec3 q = mix(uWarnaB * 1.4, vec3(.015, .02, .02), b); c = mix(c, q, uBentur); }
       c = mix(c, uKilat.rgb * 1.6, clamp(uKilat.a, 0., .94) * (1. - step(.01, uBentur))); if (celah < .06) { c = mix(c, vec3(.004), smoothstep(.0012, -.0012, celah)); c += uWarnaBelah * (exp(-abs(celah) * 420.) * 1.6 + exp(-max(celah, 0.) * 60.) * .35) * min(1., (abs(uBelah.w) + uSela) * 90.); } float v = length((vUv - .5) * vec2(1.05, 1.)); c *= 1. - uVig * smoothstep(.35, .86, v); c *= 1. - uPudar; c += (h(vUv + fract(uT)) - .5) * .012;
-      gl_FragColor = vec4(c, 1.); }`,
+      gl_FragColor = vec4(c, 1.);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }`,
 };
+// lampu kilat yang sedang padam dilewati: tanpa ini tiap piksel tetap menghitung semuanya
+THREE.ShaderChunk.lights_fragment_begin = THREE.ShaderChunk.lights_fragment_begin.replace(/(getPointLightInfo\([\s\S]*?)\n(\s*)RE_Direct\(/, '$1\n$2if (directLight.visible) RE_Direct(');
 
 export class Mesin {
   constructor(kanvas, tema, mutu = 'megah') {
@@ -51,7 +55,7 @@ export class Mesin {
     const Q = MUTU[this.namaMutu]; this.komposer?.dispose?.(); const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: Q.msaa }); this.komposer = new EffectComposer(this.renderer, rt); this.komposer.addPass(new RenderPass(this.scene, this.kamera));
     // penyaring: satu piksel NaN saja akan disebarkan bloom ke seluruh layar
     this.komposer.addPass(new ShaderPass({ uniforms: { tDiffuse: { value: null } }, vertexShader: AKHIR.vertexShader, fragmentShader: 'varying vec2 vUv; uniform sampler2D tDiffuse; void main() { vec3 c = texture2D(tDiffuse, vUv).rgb; if (!(c.r >= 0. && c.g >= 0. && c.b >= 0.)) c = vec3(0.); gl_FragColor = vec4(min(c, vec3(24.)), 1.); }' }));
-    this.bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), 0.42, 0.55, 1.0); this.komposer.addPass(this.bloom); this.akhir = new ShaderPass(new THREE.ShaderMaterial({ ...AKHIR, uniforms: THREE.UniformsUtils.clone(AKHIR.uniforms) })); this.akhir.uniforms = this.akhir.material.uniforms; this.komposer.addPass(this.akhir); this.komposer.addPass(new OutputPass());
+    this.bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), 0.42, 0.55, 1.0); this.komposer.addPass(this.bloom); this.akhir = new ShaderPass(new THREE.ShaderMaterial({ ...AKHIR, uniforms: THREE.UniformsUtils.clone(AKHIR.uniforms) })); this.akhir.uniforms = this.akhir.material.uniforms; this.komposer.addPass(this.akhir);
     this.akhir.uniforms.uWarnaS.value.copy(this.dunia.u.uWarnaSurya.value);
   }
   setMutu(m) { this.namaMutu = m; const Q = MUTU[m]; this.dunia.setMutu(Q); this.kota.maks = Q.puing; this.efek.kali = Q.partikel; this.scalaPiksel = 1; this._komposer(); this.ukur(); }

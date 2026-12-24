@@ -143,7 +143,7 @@ export class Dunia {
 
   _langit() {
     const m = this.matLangit = new THREE.ShaderMaterial({
-      uniforms: this.u, side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false,
+      uniforms: this.u, side: THREE.BackSide, depthWrite: false, fog: false,
       vertexShader: 'varying vec3 vA; void main(){ vA = position; vec4 p = projectionMatrix * mat4(mat3(modelViewMatrix)) * vec4(position, 1.); gl_Position = p.xyww; }',
       fragmentShader: /* glsl */`
         varying vec3 vA; uniform vec3 uAtas, uTengah, uBawah, uSurya, uWarnaSurya, uAwan, uAwanGelap; uniform vec3 uWarnaGelap; uniform float uWaktu, uBintang, uBulan, uWilayah, uGelap, uNeraka;
@@ -213,7 +213,7 @@ export class Dunia {
           }
           gl_FragColor = vec4(c, 1.); }`,
     });
-    const g = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), m); g.frustumCulled = false; g.renderOrder = -10; this.langit = g; this.scene.add(g);
+    const g = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), m); g.frustumCulled = false; g.renderOrder = 6; this.langit = g; this.scene.add(g);
   }
 
   _tanah(halus) {
@@ -230,9 +230,8 @@ export class Dunia {
         .replace('#include <color_fragment>', `
           vec2 q = vD.xz; float jauh = smoothstep(18., 95., distance(vD, cameraPosition)); float besar = fbm(q * .035), kecil = ns(q * vec2(2.2, 1.1)), guratan = ns(vec2(q.x * 3.4, q.y * .5));
           vec3 rum = mix(uTanah, mix(uTanah, uUjung, .75), clamp(besar * 1.2 - .1 + guratan * .25, 0., 1.)); rum = mix(mix(uAkar, uTanah, .55 + kecil * .35), rum, .35 + jauh * .65);
-          vec4 bk = texture2D(uBekas, (q - vec2(${LUAS.x0}., ${LUAS.z0}.)) / vec2(${LUAS.w}., ${LUAS.h}.)); float hg = clamp(bk.r * 1.25 - ns(q * 1.7) * .28, 0., 1.);
-          vec3 tanahK = mix(vec3(.16, .115, .07), vec3(.055, .045, .035), smoothstep(.35, .95, hg)) * (.75 + .5 * ns(q * 5.));
-          diffuseColor.rgb = mix(rum, tanahK, smoothstep(.12, .5, hg));
+          vec4 bk = texture2D(uBekas, (q - vec2(${LUAS.x0}., ${LUAS.z0}.)) / vec2(${LUAS.w}., ${LUAS.h}.)); float hg = 0.; diffuseColor.rgb = rum;
+          if (bk.r > .02) { hg = clamp(bk.r * 1.25 - ns(q * 1.7) * .28, 0., 1.); vec3 tanahK = mix(vec3(.16, .115, .07), vec3(.055, .045, .035), smoothstep(.35, .95, hg)) * (.75 + .5 * ns(q * 5.)); diffuseColor.rgb = mix(rum, tanahK, smoothstep(.12, .5, hg)); }
           // tanah yang terbuka: lapisan demi lapisan menurut kedalamannya, dari humus sampai batu
           vec2 ug = petakG(q); float gl = texture2D(uGali, ug).r, dl = max(-gl, 0.); cungkil = max(smoothstep(.10, .42, dl), smoothstep(.07, .30, gl)); lereng = vec2(0.);
           if (abs(gl) > .003) {
@@ -247,7 +246,7 @@ export class Dunia {
           float pn = max(bk.b, bk.a); if (pn > .004) { float rt = abs(ns(q * .85 + 3.) * .62 + ns(q * 2.9 + 11.) * .38 - .5), lb = .008 + .040 * pn * pn, urat = 1. - smoothstep(lb * .3, lb, rt), bibir = smoothstep(.02, .20, dl) * (1. - smoothstep(.25, .85, dl)) * smoothstep(.25, .85, pn) * (.35 + .9 * ns(q * 3.1));
             totalEmissiveRadiance += mix(vec3(1., .24, .03), vec3(.46, .13, 1.), bk.a / (bk.a + bk.b + .001)) * pn * (urat * 3.0 + bibir * 1.3); }`);
     };
-    this.tanah = new THREE.Mesh(g, m); this.tanah.receiveShadow = true; this.tanah.frustumCulled = false; this.scene.add(this.tanah);
+    this.tanah = new THREE.Mesh(g, m); this.tanah.receiveShadow = true; this.tanah.frustumCulled = false; this.tanah.renderOrder = 5; this.scene.add(this.tanah);   // sesudah rumput dan bangunan, supaya yang tertutup tidak ikut dihitung
   }
 
   _rumput(jumlah) {

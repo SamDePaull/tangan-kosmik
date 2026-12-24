@@ -37,8 +37,9 @@ export class Permainan {
   async _hangatkan() {
     const M = this.mesin, E = M.efek, K = this.kendali, on = this.suara.on, P = THREE.Material.prototype, buang = P.dispose, simpan = this.bahan = [], t0 = performance.now(), nafas = () => new Promise(r => setTimeout(r, 0)); this.suara.on = false; P.dispose = function () { simpan.push(this); };
     try {
-      M.scalaPiksel = 0.35; M.ukur(); this.mulaiBebas(); M.simulasi(0.3); const L = K.daftarHangat(); $('muat-teks').textContent = 'Menyiapkan jurus...';
-      for (let i = 0; i < L.length && performance.now() - t0 < 6000; i++) { const [isi, lepas, lama] = L[i]; $('muat').querySelector('i').style.width = Math.round((i + 0.5) / L.length * 100) + '%'; await nafas(); isi(); for (let k = 0; k < 2; k++) { M.simulasi(0.1, null, 30); M.gambar(); } lepas(); for (let k = 0; k < 9; k++) { M.simulasi(lama / 9, null, 30); M.gambar(); } K.hentikanAktif(); }
+      M.scalaPiksel = 0.35; M.ukur(); this.mulaiBebas(); M.kota.kosongkan(); M.kota.tambah({ jenis: 'rumah', x: 0, z: -30, tumbuh: false }); M.simulasi(0.3); const L = K.daftarHangat();   // satu rumah saja sebagai sasaran: yang lama di sini hitungan puingnya, bukan shadernya
+      $('muat-teks').textContent = 'Menyiapkan jurus...';
+      for (let i = 0; i < L.length && performance.now() - t0 < 6000; i++) { const [isi, lepas, lama] = L[i]; $('muat').querySelector('i').style.width = Math.round((i + 0.5) / L.length * 100) + '%'; await nafas(); isi(); for (let k = 0; k < 2; k++) { M.simulasi(0.1, null, 30); M.gambar(); } lepas(); for (let k = 0; k < 9; k++) { M.simulasi(lama / 9, null, 30); M.gambar(); } K.hentikanAktif(); this.hangat = { selesai: i + 1, dari: L.length, ms: Math.round(performance.now() - t0) }; }
     } catch (e) { console.warn('Pemanasan dilewati:', e); }
     P.dispose = buang; this._reset(); this.suara.on = on; $('spanduk').classList.remove('main'); $('petunjuk').classList.remove('ada'); this._tP = 0; this.noTata = -1;
     Object.assign(M, { guncang: 0, bentur: 0, garis: 0, gelap: 0, gelapMau: 0, lambatSisa: 0, skala: 1, fovDorong: 0, scalaPiksel: 1 }); E.kilat = 0; M.ukur();
