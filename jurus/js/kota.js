@@ -43,10 +43,10 @@ export class Kota {
       const d = new THREE.InstancedBufferAttribute(new Float32Array(kap * 4), 4); d.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aData', d);
       const mat = new THREE.MeshStandardMaterial({ roughness: 0.88 });
       mat.onBeforeCompile = s => {
-        s.uniforms.uWaktuK = this.uW; s.uniforms.uWilK = this.uWil; s.uniforms.uPapan = this.uPapan;
+        s.uniforms.uWaktuK = this.uW; s.uniforms.uWilK = this.uWil; s.uniforms.uNerK = this.dunia.u.uNeraka; s.uniforms.uPapan = this.uPapan;
         s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aData; varying vec4 vData; varying vec3 vL, vNL, vS;')
           .replace('#include <begin_vertex>', '#include <begin_vertex>\nvS = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz)); vL = position * vS; vNL = normal; vData = aData;');
-        s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vData; varying vec3 vL, vNL, vS; uniform float uWaktuK, uWilK; uniform sampler2D uPapan; ${POLA_GLSL}`)
+        s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec4 vData; varying vec3 vL, vNL, vS; uniform float uWaktuK, uWilK, uNerK; uniform sampler2D uPapan; ${POLA_GLSL}`)
           .replace('#include <color_fragment>', `#include <color_fragment>
             vec3 an = abs(vNL); vec2 uv, uk; if (an.y > an.x && an.y > an.z) { uv = vL.xz; uk = vS.xz; } else if (an.x > an.z) { uv = vL.zy; uk = vS.zy; } else { uv = vL.xy; uk = vS.xy; }
             vec2 gx = dFdx(uv), gy = dFdy(uv); bool sampingK = an.y < .6; int pola = int(vData.x + .5); vec3 dasar = diffuseColor.rgb; float kasarK = .9, logamK = 0.; vec3 pancar = vec3(0.); float sd = vData.w * 17.;
@@ -71,10 +71,10 @@ export class Kota {
               else { float r = length(uv); float R = min(uk.x, uk.y) * .44; dasar = mix(dasar, vec3(.95, .91, .80), smoothstep(R, R - .04, r)); dasar = mix(dasar, vec3(.72, .50, .16), smoothstep(.07, .03, abs(r - R))); float a = atan(uv.x, uv.y); float tk = step(.90, cos(a * 12.)) * step(R * .74, r) * step(r, R * .9);
                 float j1 = step(abs(uv.x * cos(.9) - uv.y * sin(.9)), .045) * step(0., uv.x * sin(.9) + uv.y * cos(.9)) * step(r, R * .5), a2 = uWaktuK * .1, j2 = step(abs(uv.x * cos(a2) - uv.y * sin(a2)), .03) * step(0., uv.x * sin(a2) + uv.y * cos(a2)) * step(r, R * .74); dasar = mix(dasar, vec3(.10, .09, .08), clamp(tk + j1 + j2, 0., 1.)); pancar = vec3(1., .85, .55) * smoothstep(R, R - .04, r) * .22 * vData.y * (1. - clamp(tk + j1 + j2, 0., 1.)); } }
             float tepiK = min(min(uk.x * .5 - abs(uv.x), uk.y * .5 - abs(uv.y)), .3); if (pola != 10 && pola != 14) dasar *= mix(.80, 1., smoothstep(0., .07, tepiK));
-            dasar = mix(dasar, vec3(.045, .038, .034), vData.z * (.55 + .45 * noda)); pancar *= 1. - vData.z; pancar += vec3(1., .30, .05) * smoothstep(.55, 1., vData.z) * smoothstep(.62, .80, ns3(uv * 3.2 + sd)) * .9;
-            diffuseColor.rgb = dasar * (1. - uWilK * .45);`)
+            dasar = mix(dasar, vec3(.045, .038, .034), vData.z * (.55 + .45 * noda)); pancar *= 1. - vData.z; { float ub = 1. - abs(ns3(uv * 1.7 + sd) * .58 + ns3(uv * 4.3 + sd * 1.7) * .42 - .5) * 2.; pancar += vec3(1., .30, .05) * smoothstep(.45, 1., vData.z) * (pow(ub, 16.) * 2.1 + smoothstep(.66, .92, ns3(uv * .8 + sd * 2.3)) * .22) * (.8 + .2 * sin(uWaktuK * 2.6 + sd * 7.)); }
+            diffuseColor.rgb = dasar * mix(vec3(1.), mix(vec3(.55), vec3(.52, .30, .30), uNerK), uWilK);`)
           .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = kasarK;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = logamK;')
-          .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += pancar + vec3(.36, .28, .95) * uWilK * pow(1. - max(dot(normalize(vNormal), normalize(vViewPosition)), 0.), 3.) * .8;');
+          .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += pancar + mix(vec3(.36, .28, .95), vec3(.95, .085, .055), uNerK) * uWilK * pow(1. - max(dot(normalize(vNormal), normalize(vViewPosition)), 0.), 3.) * .8;');
       };
       mat.customProgramCacheKey = () => 'potongan';
       const m = new THREE.InstancedMesh(g, mat, kap); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.castShadow = m.receiveShadow = true; m.frustumCulled = false;
@@ -213,12 +213,12 @@ export class Kota {
     for (const p of [...this.puing]) if (dalam(p.pos) < r) { saatHilang?.(p.pos, p.isi[0].c); this._buangPuing(p); n++; }
     return n;
   }
-  // potong bangunan dengan bidang (titik, normal): ikatan yang menyeberang bidang putus, bagian atas meluncur
-  tebas(b, titik, normal, arah, sebab = null) {
+  // potong bangunan dengan bidang (titik, normal): ikatan yang menyeberang bidang putus, bagian atas meluncur; buka = laju kedua belahan saling menjauh
+  tebas(b, titik, normal, arah, sebab = null, buka = 0) {
     const sisi = c => _v.subVectors(this.posisi(c, _w), titik).dot(normal); let putus = 0; const S = new Map(); for (const c of b.isi) S.set(c, sisi(c));
     for (const c of b.isi) if (c.diam) c.tetangga = c.tetangga.filter(t => { const ok = S.get(c) * S.get(t) > 0; if (!ok) putus++; return ok; });
     if (putus) for (const c of b.isi) if (S.get(c) > 0) c.akar = false;   // tiang yang terpotong tidak lagi menopang bagian atas
-    if (putus) { b.cek = true; b.sebab = sebab; b.geser = { arah: arah.clone(), n: normal.clone() }; } return putus;
+    if (putus) { b.cek = true; b.sebab = sebab; b.geser = { arah: arah.clone(), n: normal.clone(), buka }; } return putus;
   }
 
   // ------------------------------------------------------------------ penopang & keruntuhan
@@ -235,7 +235,7 @@ export class Kota {
     if (lepas.length) {
       const S = new Set(lepas), g = b.geser, miring = b.miring; b.geser = null; b.miring = null;
       while (S.size) { const [c0] = S, kecil = total && b.rapuh ? 1 + Math.floor(this.acak() * 6) : 0; const kel = [c0]; S.delete(c0); for (let i = 0; i < kel.length && kel.length < (kecil || 90); i++) for (const t of kel[i].tetangga) if (S.has(t) && (!kecil || kel.length < kecil)) { S.delete(t); kel.push(t); }
-        this._lepas(kel, (rb, p, o) => { o.tahan = 0.05; if (g) { const a = V().copy(g.arah).addScaledVector(g.n, -g.arah.dot(g.n)).normalize().multiplyScalar(4.5); rb.setLinvel({ x: a.x, y: a.y, z: a.z }, true); rb.setAngvel({ x: a.z * 0.07, y: 0, z: -a.x * 0.07 }, true); } else if (miring && miring.lengthSq() > 0.1) { const m = miring.clone().applyQuaternion(b.q).normalize(); rb.setAngvel({ x: m.z * 0.55, y: 0, z: -m.x * 0.55 }, true); } else rb.setAngvel({ x: (this.acak() - 0.5) * 0.5, y: 0, z: (this.acak() - 0.5) * 0.5 }, true); }); }
+        this._lepas(kel, (rb, p, o) => { o.tahan = 0.05; if (g) { const a = V().copy(g.arah).addScaledVector(g.n, -g.arah.dot(g.n)).normalize().multiplyScalar(4.5).addScaledVector(g.n, g.buka); rb.setLinvel({ x: a.x, y: a.y, z: a.z }, true); rb.setAngvel({ x: a.z * 0.07, y: 0, z: -a.x * 0.07 }, true); } else if (miring && miring.lengthSq() > 0.1) { const m = miring.clone().applyQuaternion(b.q).normalize(); rb.setAngvel({ x: m.z * 0.55, y: 0, z: -m.x * 0.55 }, true); } else rb.setAngvel({ x: (this.acak() - 0.5) * 0.5, y: 0, z: (this.acak() - 0.5) * 0.5 }, true); }); }
       b.cek = false; if (b.berdiri < b.awal * 0.40) this._tandaiRuntuh(b);
     } else if (total) this._tandaiRuntuh(b);
   }

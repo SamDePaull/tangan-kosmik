@@ -20,6 +20,8 @@ const TENANG = 1.6, arus = J => { const n = J.length; if (n < 3 || J[n - 1][0] -
 // Gestur kamera. RATA: getaran sekecil ini (lebar gambar) diabaikan supaya pandangan diam saat tangan diam; PUTARAN: radian per lebar gambar untuk gerak pelan (membidik) dan gerak cepat (menoleh jauh)
 const RATA = 0.0024, PUTARAN = [2.7, 5.4], JEDA = 0.18;
 export const LIHAT = 0.12, segelBentuk = s => !!s && s !== 'telapak' && s !== 'mekar';
+// dua tangan berbentuk sama dan sama tinggi = satu segel sendiri. Pada dua jari, salah satu tangan sering terbaca rapat, jadi cukup satu yang jelas terbuka
+const PASANGAN = [['mekar', ['telapak']], ['kembar', ['kepal']], ['kuil', ['dua', 'silang']]]; export const BERDUA = new Set(PASANGAN.map(p => p[0]));
 const SKALA = 1.28, DALAM = 0.66, PINGGANG = 0.88, LEHER = 1.50, SANTAI = { kanan: titikPose(POSE.santai), kiri: titikPose(POSE.santai).map(p => [-p[0], p[1], p[2]]) };
 
 export class Pemain {
@@ -45,7 +47,7 @@ export class Pemain {
   segelDari(m) { const s = this.alias[m] || m; return this.aktif.has(s) ? s : null; }
 
   dariKamera(daftar, dt) {
-    const ada = { kanan: null, kiri: null }; for (const d of daftar) ada[d.sisi] = d; const { kanan: ka, kiri: ki } = this.tangan, mekar = this.aktif.has('mekar') && ka.ada && ki.ada && ka.mentah === 'telapak' && ki.mentah === 'telapak' && Math.abs(ka.py - ki.py) < (ka.segel === 'mekar' ? 0.40 : 0.28) && !(ka.dorongK + ki.dorongK);   // dua telapak terbuka sama tinggi = satu segel sendiri
+    const ada = { kanan: null, kiri: null }; for (const d of daftar) ada[d.sisi] = d; const { kanan: ka, kiri: ki } = this.tangan, pasang = ka.ada && ki.ada && PASANGAN.find(([s, b]) => this.aktif.has(s) && b.includes(ka.mentah) && b.includes(ki.mentah) && (ka.mentah === b[0] || ki.mentah === b[0]) && Math.abs(ka.py - ki.py) < (ka.segel === s ? 0.40 : 0.28) && !(s === 'mekar' && ka.dorongK + ki.dorongK));
     for (const sisi of ['kanan', 'kiri']) {
       const h = this.tangan[sisi], d = ada[sisi]; h.lepas = false; h.tunda = Math.max(0, h.tunda - dt); const boleh = () => h.segel && h.tunda <= 0 && (!this.izinLepas || this.izinLepas(h));
       if (!d) { h.lihat = false; h.dorongK = 0; if (h.seret && h.hilang > JEDA) this._lepasSeret(h); h.hilang += dt; h.ada = h.hilang < 0.35; if (h.hilang > 0.12 && h.sejak > 0.3 && h.tumbuh > 1.10 && boleh()) this._lepas(h); if (h.hilang > 0.45) { h.segel = null; h.kandidat = null; h.hasil = null; h.riwayat = []; h.bidik.x = pegas(h.pg ||= {}, 'bx', h.bidik.x, 0.5, 5, dt); h.bidik.y = pegas(h.pg, 'by', h.bidik.y, 0.45, 5, dt); } continue; }
@@ -57,7 +59,7 @@ export class Pemain {
       // hasil kamera datang 5-20 kali per detik: letak diteruskan searah geraknya, lalu diikuti pegas teredam supaya mengalir di antara dua hasil
       const maju = Math.min(this.t - g.t, g.sela) * 0.55, w = 2 / jepit(g.sela * 0.75, 0.045, 0.12); h.px = pegas(pg, 'px', h.px, cx + g.vx * maju, w, dt); h.py = pegas(pg, 'py', h.py, cy + g.vy * maju, w, dt); h.ukuran = pegas(pg, 'uk', h.ukuran, uk, w * 0.8, dt);
       if (!h.halus || h.hadir < 0.05 || h.halus.length !== 21) { h.halus = d.dunia.map(p => [...p]); h.vHalus = d.dunia.map(() => [0, 0, 0]); } else h.halus.forEach((p, i) => { for (let a = 0; a < 3; a++) p[a] = pegas(h.vHalus[i], a, p[a], d.dunia[i][a], w, dt); }); h.titik = h.halus;
-      const k = h.hasil = kenali(d.dunia, h.hasil, L, A, this.cubitMudah), s = mekar && k.segel === 'telapak' ? 'mekar' : this.segelDari(k.segel); h.mentah = k.segel;
+      const k = h.hasil = kenali(d.dunia, h.hasil, L, A, this.cubitMudah), s = pasang && pasang[1].includes(k.segel) ? pasang[0] : this.segelDari(k.segel); h.mentah = k.segel;
       if (this.geser && this._seret(h, k, cx, cy, A, dt, baru)) continue;
       // arah tangan: letak telapak + kemiringan jari, diukur dari titik tengah tangan itu sendiri
       const gx = (L[9].x - L[0].x) * A / uk, gy = (L[9].y - L[0].y) / uk, r = cx + g.vx * maju + gx * 0.11, J = h.jejak ||= []; if (kembali) J.length = 0; if (baru) { J.push([this.t, cx, cy]); while (J.length > 3 && this.t - J[0][0] > 0.30) J.shift(); h.arus = arus(J); }
@@ -85,9 +87,9 @@ export class Pemain {
       if (h.segel) h.sejak += dt;
       if (h.sejak > 0.18 && !geser && boleh()) {               // tangan yang sedang bergeser tidak pernah melepas jurus
         const terbuka = k.segel === 'telapak' || (h.segel === 'jentik' && (k.segel === 'telunjuk' || k.segel === 'tiga' || k.segel === 'dua'));
-        if (h.tumbuh > 1.16 || (h.segel !== 'telapak' && h.segel !== 'mekar' && terbuka && h.tKand > 0.06 && h.nKand > 1)) { this._lepas(h); continue; }
+        if (h.tumbuh > 1.16 || (h.segel !== 'telapak' && h.segel !== 'mekar' && terbuka && h.tKand > (h.segel === 'tiga' ? 0.18 : 0.06) && h.nKand > 1)) { this._lepas(h); continue; }
       }
-      const diam = DIAM[s]?.[+this.geser], sabar = !s ? 0.30 : h.dorongK && !diam ? 0.28 : diam || (h.segel ? this.tunggu.ganti : s === 'jentik' ? Math.max(0.10, this.tunggu.baru) : this.tunggu.baru);
+      const diam = DIAM[s]?.[+this.geser], sabar = this.betah?.(h) || (!s ? 0.30 : h.dorongK && !diam ? 0.28 : diam || (h.segel ? this.tunggu.ganti : s === 'jentik' ? Math.max(0.10, this.tunggu.baru) : this.tunggu.baru));
       if (s !== h.segel && h.nKand > 1 && h.tunda <= 0) { if (h.tKand > sabar && (!diam || h.tenang > sabar)) { h.segel = s; h.sejak = 0; h.riwayat = h.riwayat.slice(-1); } else if (diam && h.segel && h.tKand > 0.24) h.segel = null; }   // telapak terbuka = tangan biasa sampai ia diam
       if (h.segel === 'telapak' && geser && h.isi < 0.5) { h.segel = null; h.tKand = 0; }
     }
@@ -113,10 +115,10 @@ export class Pemain {
     const K = this.tikus, h = this.tangan.kanan, k = this.tangan.kiri; h.lepas = k.lepas = false; h.tunda = Math.max(0, h.tunda - dt); h.ada = true; k.ada = true; h.tenang = k.tenang = 9; h.gerak = k.gerak = null; h.seret = k.seret = null; h.lihat = k.lihat = false; h.dorongK = k.dorongK = 0; h.hilang = k.hilang = 0;
     if (K.tahan && h.segel !== K.tahan && h.tunda <= 0) { h.segel = K.tahan; h.sejak = 0; } else if (K.tahan && h.segel) h.sejak += dt;
     if (!K.tahan && h.segel) { if (h.sejak > 0.08) this._lepas(h); else h.segel = null; h.tunda = 0.28; }
-    const mau = h.segel ? POSE[h.segel] : h.ulur > 0.35 ? (this.gaya === 'ninja' || h.segelLepas === 'kepal' ? POSE.telapak : POSE[h.segelLepas] || POSE.telapak) : POSE.santai; const lunak = (o, ke, r) => { const f = 1 - Math.exp(-dt * r); o.pose1 = campurPose(o.pose1 || o.pose, ke, f); o.pose = campurPose(o.pose, o.pose1, f); }; lunak(h, mau, 28); lunak(k, this.poseKiri ? POSE[this.poseKiri] : h.segel === 'silang' ? POSE.kepal : POSE.santai, 16);   // dua tahap: berangsur di awal dan di akhir
-    const t = this.t, tel = h.segel ? 1 : 0; h.rot.yaw += ((-0.10 - (K.x - 0.5) * 0.5 + (h.segel === 'jentik' || h.segel === 'bulan' ? 0.55 : h.segel === 'kepal' && this.gaya === 'kosmik' ? 0.28 : 0)) - h.rot.yaw) * (1 - Math.exp(-dt * 10)); h.rot.pitch += ((-0.12 - (0.45 - K.y) * 0.3) - h.rot.pitch) * (1 - Math.exp(-dt * 10)); h.rot.roll += ((-(K.x - 0.5) * 0.5 + 0.06 * (1 - tel)) - h.rot.roll) * (1 - Math.exp(-dt * 10));
+    const mau = h.segel ? POSE[h.segel] : h.ulur > 0.35 ? (this.gaya === 'ninja' || h.segelLepas === 'kepal' ? POSE.telapak : POSE[h.segelLepas] || POSE.telapak) : POSE.santai; const lunak = (o, ke, r) => { const f = 1 - Math.exp(-dt * r); o.pose1 = campurPose(o.pose1 || o.pose, ke, f); o.pose = campurPose(o.pose, o.pose1, f); }; lunak(h, mau, 28); const berdua = BERDUA.has(h.segel) || h.ulur > 0.35 && BERDUA.has(h.segelLepas); if (berdua) k.segelLepas = h.segel || h.segelLepas; lunak(k, this.poseKiri ? POSE[this.poseKiri] : berdua ? POSE[h.segel || h.segelLepas] : h.segel === 'silang' ? POSE.kepal : POSE.santai, 16);   // dua tahap: berangsur di awal dan di akhir
+    const t = this.t, tel = h.segel ? 1 : 0; h.rot.yaw += ((-0.10 - (K.x - 0.5) * 0.5 + (h.segel === 'jentik' || h.segel === 'bulan' ? 0.55 : (h.segel === 'kepal' || h.segel === 'kembar') && this.gaya === 'kosmik' ? 0.28 : 0)) - h.rot.yaw) * (1 - Math.exp(-dt * 10)); h.rot.pitch += ((-0.12 - (0.45 - K.y) * 0.3) - h.rot.pitch) * (1 - Math.exp(-dt * 10)); h.rot.roll += ((-(K.x - 0.5) * 0.5 + 0.06 * (1 - tel)) - h.rot.roll) * (1 - Math.exp(-dt * 10));
     h.titik = putar(titikPose(h.pose), h.rot.yaw + Math.sin(t * 1.1) * 0.03, h.rot.pitch + Math.sin(t * 1.7) * 0.02, h.rot.roll); k.titik = putar(titikPose(k.pose).map(p => [-p[0], p[1], p[2]]), 0.25 + Math.sin(t * 0.9 + 2) * 0.03, -0.15, 0.14 + Math.sin(t * 1.3 + 1) * 0.02);
-    const pg = h.pt ||= {}, pk = k.pt ||= {}, buka2 = h.segel === 'mekar', tx = 0.64 + (K.x - 0.5) * (buka2 ? 0.18 : 0.42) - tel * 0.05 + (buka2 ? 0.13 : 0), ty = 0.70 + (K.y - 0.5) * 0.22 - tel * 0.06; h.px = pegas(pg, 'x', h.px, tx, 20, dt); h.py = pegas(pg, 'y', h.py, ty, 20, dt); k.px = pegas(pk, 'x', k.px, (buka2 ? 0.28 : this.poseKiri ? 0.36 : 0.24) + (K.x - 0.5) * 0.06, 16, dt); k.py = pegas(pk, 'y', k.py, this.poseKiri ? 0.68 : 0.82, 16, dt); h.ukuran = k.ukuran = 0.24; h.bidik.x += (K.x - h.bidik.x) * (1 - Math.exp(-dt * 30)); h.bidik.y += (K.y - h.bidik.y) * (1 - Math.exp(-dt * 30));
+    const pg = h.pt ||= {}, pk = k.pt ||= {}, buka2 = berdua, tx = 0.64 + (K.x - 0.5) * (buka2 ? 0.18 : 0.42) - tel * 0.05 + (buka2 ? 0.13 : 0), ty = 0.70 + (K.y - 0.5) * 0.22 - tel * 0.06; h.px = pegas(pg, 'x', h.px, tx, 20, dt); h.py = pegas(pg, 'y', h.py, ty, 20, dt); k.px = pegas(pk, 'x', k.px, (buka2 ? 0.28 : this.poseKiri ? 0.36 : 0.24) + (K.x - 0.5) * 0.06, 16, dt); k.py = pegas(pk, 'y', k.py, this.poseKiri || buka2 ? 0.68 : 0.82, 16, dt); h.ukuran = k.ukuran = 0.24; h.bidik.x += (K.x - h.bidik.x) * (1 - Math.exp(-dt * 30)); h.bidik.y += (K.y - h.bidik.y) * (1 - Math.exp(-dt * 30));
   }
 
   // ------------------------------------------------------------------ menempatkan tangan & badan
@@ -136,7 +138,7 @@ export class Pemain {
       dada.applyMatrix4(B.matrixWorld); q3.premultiply(B.quaternion);
       const sk = SKALA * sempit * (1 + (0.98 + 0.26 * ak - 1) * c) * (1 + (1 / sempit - 1) * c); g.scale.setScalar(sk); g.quaternion.copy(q1).slerp(q3, c); g.position.copy(depan).lerp(dada, c); const pus = _c.addVectors(S[0], S[9]).multiplyScalar(0.5 * sk).applyQuaternion(g.quaternion); g.position.sub(pus); g.updateMatrixWorld(true);
       h.telapak.addVectors(S[0], S[9]).add(S[5]).add(S[17]).multiplyScalar(0.25); h.telapak.z -= 0.05; g.localToWorld(h.telapak);
-      const s = h.segel || h.segelLepas; if (s === 'telunjuk') h.ujung.copy(S[8]).y += 0.028; else if (s === 'dua') h.ujung.addVectors(S[8], S[12]).multiplyScalar(0.5).y += 0.030; else if (s === 'silang') h.ujung.addVectors(S[8], S[12]).multiplyScalar(0.5).y += 0.03; else if (s === 'jentik') { h.ujung.addVectors(S[4], S[8]).multiplyScalar(0.5); h.ujung.y += 0.035; h.ujung.z -= 0.03; } else if (s === 'kepal' && this.gaya === 'kosmik') { h.ujung.addVectors(S[6], S[10]).add(S[14]).multiplyScalar(1 / 3); h.ujung.y += 0.075; h.ujung.z -= 0.015; } else { h.ujung.addVectors(S[0], S[9]).multiplyScalar(0.5); h.ujung.z -= 0.09; h.ujung.y += 0.05; } h.ujL.lerp(h.ujung, h.hadir < 0.05 ? 1 : 1 - Math.exp(-dtN * 18)); g.localToWorld(h.ujung.copy(h.ujL));
+      const s = h.segel || h.segelLepas; if (s === 'telunjuk') h.ujung.copy(S[8]).y += 0.028; else if (s === 'dua' || s === 'kuil') h.ujung.addVectors(S[8], S[12]).multiplyScalar(0.5).y += 0.030; else if (s === 'silang') h.ujung.addVectors(S[8], S[12]).multiplyScalar(0.5).y += 0.03; else if (s === 'jentik') { h.ujung.addVectors(S[4], S[8]).multiplyScalar(0.5); h.ujung.y += 0.035; h.ujung.z -= 0.03; } else if ((s === 'kepal' || s === 'kembar') && this.gaya === 'kosmik') { h.ujung.addVectors(S[6], S[10]).add(S[14]).multiplyScalar(1 / 3); h.ujung.y += 0.075; h.ujung.z -= 0.015; } else { h.ujung.addVectors(S[0], S[9]).multiplyScalar(0.5); h.ujung.z -= 0.09; h.ujung.y += 0.05; } h.ujL.lerp(h.ujung, h.hadir < 0.05 ? 1 : 1 - Math.exp(-dtN * 18)); g.localToWorld(h.ujung.copy(h.ujL));
       h.lampu.position.copy(h.ujung).addScaledVector(_c.set(0, 0, 1).applyQuaternion(cam.quaternion), 0.12); h.lampu.color.copy(h.warna); h.lampu.intensity = h.isi * this.sinar * (0.85 + 0.15 * Math.sin(this.t * 31)) * h.hadir;
       this._lengan(h, c, ak, sk);
     }

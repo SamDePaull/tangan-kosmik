@@ -146,7 +146,7 @@ export class Dunia {
       uniforms: this.u, side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false,
       vertexShader: 'varying vec3 vA; void main(){ vA = position; vec4 p = projectionMatrix * mat4(mat3(modelViewMatrix)) * vec4(position, 1.); gl_Position = p.xyww; }',
       fragmentShader: /* glsl */`
-        varying vec3 vA; uniform vec3 uAtas, uTengah, uBawah, uSurya, uWarnaSurya, uAwan, uAwanGelap; uniform vec3 uWarnaGelap; uniform float uWaktu, uBintang, uBulan, uWilayah, uGelap;
+        varying vec3 vA; uniform vec3 uAtas, uTengah, uBawah, uSurya, uWarnaSurya, uAwan, uAwanGelap; uniform vec3 uWarnaGelap; uniform float uWaktu, uBintang, uBulan, uWilayah, uGelap, uNeraka;
         ${GLSL_DERAU}
         float bintang(vec3 d, float skala, float ambang) {
           vec2 p = vec2(atan(d.z, d.x) * 1.5915, asin(clamp(d.y, -1., 1.)) * 1.5915) * skala; vec2 i = floor(p), f = fract(p) - .5; float h = hs(i);
@@ -185,7 +185,15 @@ export class Dunia {
             g += vec3(.85, .92, 1.) * bintang(d, 38., .80) * smoothstep(.04, .4, h) * (1. - aw) * .55; c = mix(c, g, uGelap);
           }
           // wilayah: ruang hampa ungu-biru dengan galaksi, kepingan melayang, dan hujan bintang
-          if (uWilayah > .001) {
+          if (uWilayah > .001 && uNeraka > .5) {   // langit kuil: merah darah, awan jelaga yang berpusar, matahari hitam di atas kuilnya
+            float el = asin(clamp(d.y, -1., 1.)), az = atan(d.x, -d.z); vec2 p = d.xz / (h + .20) * 1.3; float r0 = length(p), pt = r0 * .55 - uWaktu * .035, cs = cos(pt), sn = sin(pt); p = mat2(cs, -sn, sn, cs) * p;
+            float n1 = fbm(p * 1.1 + vec2(uWaktu * .02, 0.)), n2 = fbm(p * 2.6 - vec2(0., uWaktu * .03) + n1 * 1.6), aw2 = smoothstep(.34, .78, n1 * .55 + n2 * .55);
+            vec3 w = mix(vec3(.62, .060, .030), vec3(.105, .004, .012), smoothstep(-.02, .34, h)); w = mix(w, vec3(.022, .001, .006), smoothstep(.25, .95, h)); w = mix(w, vec3(.020, .004, .006) + vec3(.50, .030, .030) * pow(n2, 4.) * 1.6, aw2 * smoothstep(.02, .22, h));
+            w += vec3(1., .16, .06) * pow(max(1. - abs(el), 0.), 22.) * (.20 + .30 * fbm(vec2(az * 6., uWaktu * .12)));
+            vec3 pus = normalize(vec3(0., .52, -.854)); float rp = acos(clamp(dot(d, pus), -1., 1.)), an = atan(dot(d, normalize(cross(pus, vec3(0., 1., 0.)))), d.y - pus.y), lid = fbm(vec2(an * 2.2, uWaktu * .25)) * .5 + fbm(vec2(an * 6., uWaktu * .5)) * .3, inti = 1. - smoothstep(.098, .102, rp);
+            w += (vec3(1., .10, .05) * exp(-max(rp - .10, 0.) * (13. - lid * 9.)) * (.35 + lid) + vec3(1., .72, .50) * exp(-abs(rp - .103) * 170.) * 1.7) * (1. - inti); w = mix(w, vec3(.004, 0., .001), inti);
+            float batas = smoothstep(-.15, .15, uWilayah * 3.6 - 1.7 - d.y - fbm(vec2(az * 4., el * 4.)) * .5); c = mix(c, w, clamp(batas, 0., 1.)) + vec3(1., .12, .08) * batas * (1. - batas) * 3.;
+          } else if (uWilayah > .001) {
             float el = asin(clamp(d.y, -1., 1.)), az = atan(d.x, -d.z);
             vec3 w = mix(vec3(.030, .022, .105), vec3(.006, .006, .030), smoothstep(-.1, .8, d.y));
             float neb = fbm(vec2(az * 1.7 + 3., el * 3. + uWaktu * .02) + fbm(vec2(az * 3., el * 4. - uWaktu * .03)) * 1.4);
@@ -218,7 +226,7 @@ export class Dunia {
     m.onBeforeCompile = s => {
       Object.assign(s.uniforms, this.u);
       s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vD, vNd; ${GLSL_GALI}`).replace('#include <begin_vertex>', '#include <begin_vertex>\nvNd = normal; transformed.y += galian(position.xz); vD = transformed;');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vD, vNd; uniform vec3 uAkar, uUjung, uTanah; uniform sampler2D uBekas; uniform float uWilayah; vec2 lereng; float cungkil;\n${GLSL_DERAU} ${GLSL_GALI}`)
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vD, vNd; uniform vec3 uAkar, uUjung, uTanah; uniform sampler2D uBekas; uniform float uWilayah, uNeraka; vec2 lereng; float cungkil;\n${GLSL_DERAU} ${GLSL_GALI}`)
         .replace('#include <color_fragment>', `
           vec2 q = vD.xz; float jauh = smoothstep(18., 95., distance(vD, cameraPosition)); float besar = fbm(q * .035), kecil = ns(q * vec2(2.2, 1.1)), guratan = ns(vec2(q.x * 3.4, q.y * .5));
           vec3 rum = mix(uTanah, mix(uTanah, uUjung, .75), clamp(besar * 1.2 - .1 + guratan * .25, 0., 1.)); rum = mix(mix(uAkar, uTanah, .55 + kecil * .35), rum, .35 + jauh * .65);
@@ -232,7 +240,7 @@ export class Dunia {
             float g0 = ns(q * 2.6), g1 = ns(q * 7.3 + 5.); vec2 kr = vec2(ns(q * 2.6 + vec2(.2, 0.)) - g0, ns(q * 2.6 + vec2(0., .2)) - g0) * 2.6 + vec2(ns(q * 7.3 + vec2(5.2, 5.)) - g1, ns(q * 7.3 + vec2(5., 5.2)) - g1) * 1.7; lereng += kr * cungkil;
             float sl = dl + (ns(q * .5) - .5) * 1.0 + (g0 - .5) * .45; vec3 lap = mix(vec3(.085, .058, .036), vec3(.27, .145, .075), smoothstep(.45, 1.0, sl)); lap = mix(lap, vec3(.40, .245, .125), smoothstep(1.7, 2.1, sl)); lap = mix(lap, vec3(.235, .205, .185), smoothstep(2.9, 3.4, sl)); lap = mix(lap, vec3(.115, .12, .14), smoothstep(4.3, 5.0, sl));
             lap *= (.80 + .30 * smoothstep(.35, .65, fract(sl * 2.3 + g0 * .5))) * (.66 + .62 * g1) * mix(1., .60, smoothstep(.6, 5.5, dl)); diffuseColor.rgb = mix(diffuseColor.rgb, lap * mix(1., .52, hg * .7), cungkil); }
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.05, .04, .15) * (.5 + besar), uWilayah * .85);`)
+          diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(.05, .04, .15), vec3(.13, .022, .022), uNeraka) * (.5 + besar), uWilayah * .85 * (1. - .45 * uNeraka * cungkil));`)
         .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nif (lereng != vec2(0.)) normal = normalize((viewMatrix * vec4(normalize(vec3(vNd.xz / vNd.y - lereng, 1.).xzy), 0.)).xyz);')
         .replace('#include <emissivemap_fragment>', `
           // bara: retakan tipis yang menyempit selagi mendingin, dan bibir galian yang masih menyala. Lapisan tanahnya sendiri tetap terlihat
@@ -277,14 +285,14 @@ export class Dunia {
           vec3 p = vec3(o.x, y0, o.y); p.xz += sisi * position.x * aLain.x * (1. + jr * .028) * (1. + uWilayah * .2); p.xz += lengkung * t * t * tg * .85; p.y += t * tg * (1. - .42 * a2 * t); vP = p; vN = normalize(vec3(lengkung.x * .5 - s * .6, 1., lengkung.y * .5 + c * .6));
           gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`,
       fragmentShader: /* glsl */`
-        varying float vTi, vAcak, vHangus, vAwan; varying vec3 vP, vN; uniform vec3 uAkar, uUjung, uKilau, uSurya, uWarnaSurya, uKabut, uWarnaTerang; uniform vec3 uWarnaGelap; uniform float uKuatKabut, uWilayah, uGelap; uniform vec4 uTerang;
+        varying float vTi, vAcak, vHangus, vAwan; varying vec3 vP, vN; uniform vec3 uAkar, uUjung, uKilau, uSurya, uWarnaSurya, uKabut, uWarnaTerang; uniform vec3 uWarnaGelap; uniform float uKuatKabut, uWilayah, uGelap, uNeraka; uniform vec4 uTerang;
         void main() {
           float vT = clamp(vTi, 0., 1.); vec3 V = normalize(vP - cameraPosition); float jr = length(vP - cameraPosition);
           vec3 c = mix(uAkar, uUjung, pow(vT, 1.25) * (.72 + vAcak * .4)); c = mix(c, uKilau, smoothstep(.55, 1., vT) * smoothstep(.45, .85, vAwan) * .55);
           float tembus = pow(max(dot(V, uSurya), 0.), 4.) * vT; c += uWarnaSurya * uUjung * tembus * 1.15; c *= .62 + .55 * vT;
           c = mix(c, vec3(.07, .055, .04) * (1. + vAcak), smoothstep(.15, .6, vHangus));
           c *= 1. - uGelap * .90; c += uWarnaGelap * uGelap * vT * (.020 + vAcak * .030);
-          c = mix(c, vec3(.020, .016, .070) * (.4 + vT) + vec3(.20, .15, .78) * vT * vT * (.18 + vAcak * .32), uWilayah * .92);
+          c = mix(c, mix(vec3(.020, .016, .070), vec3(.050, .008, .010), uNeraka) * (.4 + vT) + mix(vec3(.20, .15, .78), vec3(.62, .050, .040), uNeraka) * vT * vT * (.18 + vAcak * .32), uWilayah * .92);
           float lt = uTerang.w * exp(-dot(vP - uTerang.xyz, vP - uTerang.xyz) / 420.); c += uWarnaTerang * lt * (.25 + vT) * .9;
           float f = 1. - exp(-pow(uKuatKabut * jr, 2.) * 1.); c = mix(c, uKabut, f); gl_FragColor = vec4(c, 1.); }`,
     };
@@ -309,7 +317,7 @@ export class Dunia {
       }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aT', new THREE.Float32BufferAttribute(tt, 1)); g.setIndex(idx);
       const m = new THREE.ShaderMaterial({ uniforms: { ...this.u, uC: { value: new THREE.Color(T.gunung[k]) } }, side: THREE.DoubleSide, vertexShader: 'attribute float aT; varying float vT; varying vec3 vP; void main(){ vT = aT; vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-        fragmentShader: `varying float vT; varying vec3 vP; uniform vec3 uC, uKabut, uWarnaSurya, uSurya; uniform float uWilayah, uGelap; void main(){ vec3 d = normalize(vP - cameraPosition); float s = pow(max(dot(d, uSurya), 0.), 6.); vec3 c = mix(uKabut, uC, smoothstep(-6., ${(t * 0.62).toFixed(1)}, vP.y)); c += uWarnaSurya * s * .28; c = mix(c, uKabut * .55, uGelap * .92); c = mix(c, vec3(.022, .016, .075), uWilayah * .92); gl_FragColor = vec4(c, 1.); }` });
+        fragmentShader: `varying float vT; varying vec3 vP; uniform vec3 uC, uKabut, uWarnaSurya, uSurya; uniform float uWilayah, uGelap, uNeraka; void main(){ vec3 d = normalize(vP - cameraPosition); float s = pow(max(dot(d, uSurya), 0.), 6.); vec3 c = mix(uKabut, uC, smoothstep(-6., ${(t * 0.62).toFixed(1)}, vP.y)); c += uWarnaSurya * s * .28; c = mix(c, uKabut * .55, uGelap * .92); c = mix(c, mix(vec3(.022, .016, .075), vec3(.070, .006, .010), uNeraka), uWilayah * .92); gl_FragColor = vec4(c, 1.); }` });
       const M = new THREE.Mesh(g, m); M.frustumCulled = false; grup.add(M);
     });
     this.scene.add(grup);

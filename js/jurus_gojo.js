@@ -3,7 +3,7 @@ import { V, jepit, halus, tinggi, tinggiAsli, THREE } from 'jurus/permainan.js';
 import { DERAU3 } from 'jurus/efek.js';
 import { JURUS, NO, rnd, AO, AKA, UNGU, HAMPA, EMAS, cakram, bahanBola, bahanHalo } from './wujud.js';
 
-const ATAS = V(0, 1, 0), TANAH = ['#b98f66', '#7d5b44', '#9c8a6c'], pilih = L => L[Math.floor(Math.random() * L.length)], acakArah = () => V(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize();
+export const ATAS = V(0, 1, 0), TANAH = ['#b98f66', '#7d5b44', '#9c8a6c'], pilih = L => L[Math.floor(Math.random() * L.length)], acakArah = () => V(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).normalize();
 const buang = (m, L) => { for (const o of L) { m.scene.remove(o); o.geometry.dispose(); o.material.dispose(); } };
 // tempat tarikan rumput yang sedang kosong
 const slotSedot = m => m.dunia.u.uSedot.value.find(s => s.w === 0) || m.dunia.u.uSedot.value[0];
