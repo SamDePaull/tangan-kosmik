@@ -20,13 +20,13 @@ export class Tulisan {
   }
 
   // ------------------------------------------------------------------ kuas
-  // satu kanji: tepinya kasar, ada serat kuas kering, dan cipratan tinta. Putih di atas bening
+  // satu kanji: tepinya kasar, ada serat kuas kering, dan cipratan tinta (tidak lebih kecil dari setengah garis tepinya, supaya garis tepi itu menutup rapat). Putih di atas bening
   _cap(c, n) {
     const kunci = c + n; if (this.cap[kunci]) return this.cap[kunci]; const acak = benih(c.codePointAt(0) * 7 + 13), a = kanvas(n), x = a.getContext('2d'), b = kanvas(n), y = b.getContext('2d'), langka = LANGKA.includes(c); x.fillStyle = x.strokeStyle = '#fff'; x.lineJoin = 'round';
     x.font = langka ? `800 ${n * 0.75}px ${MINCHO}` : `${n * 0.79}px ${KUAS}`; const u = x.measureText(c), px = n / 2 - (u.actualBoundingBoxRight - u.actualBoundingBoxLeft) / 2, py = n / 2 + (u.actualBoundingBoxAscent - u.actualBoundingBoxDescent) / 2; x.fillText(c, px, py); x.lineWidth = n * (langka ? 0.024 : 0.013); x.strokeText(c, px, py);
-    const s = Math.max(2, Math.round(n / 256)); let g = 0; for (let i = 0; i < n; i += s) { g = g * 0.80 + (acak() - 0.5) * n * 0.011; y.drawImage(a, 0, i, n, s, g, i, n, s); } x.clearRect(0, 0, n, n); g = 0; for (let i = 0; i < n; i += s) { g = g * 0.80 + (acak() - 0.5) * n * 0.011; x.drawImage(b, i, 0, s, n, i, g, s, n); }
+    const s = Math.max(1, Math.round(n / 512)); let g = 0; for (let i = 0; i < n; i += s) { g = g * 0.92 + (acak() - 0.5) * n * 0.0068; y.drawImage(a, 0, i, n, s, g, i, n, s); } x.clearRect(0, 0, n, n); g = 0; for (let i = 0; i < n; i += s) { g = g * 0.92 + (acak() - 0.5) * n * 0.0068; x.drawImage(b, i, 0, s, n, i, g, s, n); }
     x.globalCompositeOperation = 'destination-out'; x.lineCap = 'round'; for (let i = 0; i < 64; i++) { const r = -0.16 + (acak() - 0.5) * 0.30 + (acak() < 0.25 ? 1.45 : 0), p = n * (0.10 + acak() * 0.36), sx = acak() * n, sy = acak() * n; x.globalAlpha = 0.25 + acak() * 0.65; x.lineWidth = n * (0.0010 + acak() * acak() * 0.0062); x.setLineDash([n * (0.02 + acak() * 0.10), n * (0.004 + acak() * 0.03)]); x.beginPath(); x.moveTo(sx, sy); x.quadraticCurveTo(sx + Math.cos(r) * p * 0.5, sy + Math.sin(r) * p * 0.5 + (acak() - 0.5) * n * 0.02, sx + Math.cos(r) * p, sy + Math.sin(r) * p); x.stroke(); }
-    x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; x.setLineDash([]); for (let i = 0; i < 30; i++) { const r = acak() * 6.283, j = n * (0.30 + acak() * 0.17), d = n * (0.0016 + Math.pow(acak(), 5) * 0.022); x.beginPath(); x.ellipse(n / 2 + Math.cos(r) * j, n / 2 + Math.sin(r) * j, d * (1 + acak()), d, r, 0, 6.283); x.fill(); } return this.cap[kunci] = a;
+    x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; x.setLineDash([]); for (let i = 0; i < 20; i++) { const r = acak() * 6.283, j = n * (0.30 + acak() * 0.17), d = n * (0.0054 + Math.pow(acak(), 5) * 0.019); x.beginPath(); x.ellipse(n / 2 + Math.cos(r) * j, n / 2 + Math.sin(r) * j, d * (1 + acak()), d, r, 0, 6.283); x.fill(); } return this.cap[kunci] = a;
   }
   // kanji putih berpendar warna jurus; warna null = hitam pekat
   _warna(c, warna, n = this.uk[0]) {
