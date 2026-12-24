@@ -29,7 +29,7 @@ export class Kota {
   constructor(R, dunia, scene, tema, mutu, acak = Math.random) {
     this.R = R; this.scene = scene; this.dunia = dunia; this.tema = tema; this.acak = acak;
     this.w = new R.World({ x: 0, y: -15, z: 0 });
-    this.bangunan = []; this.puing = []; this.maks = mutu.puing; this.waktu = 0; this.lunak = 1;   // lunak: jangkauan ledakan terhadap bangunan yang dilindungi
+    this.bangunan = []; this.puing = []; this.maks = mutu.puing; this.beban = 0; this.waktu = 0; this.lunak = 1;   // lunak: jangkauan ledakan terhadap bangunan yang dilindungi
     this.saat = { lepas: () => {}, runtuh: () => {}, hantam: () => {}, pecah: () => {}, ambruk: () => {} };
     // tanah: heightfield sesuai fungsi tinggi(); disusun ulang bila tanahnya tergerus
     const n = N_TANAH, h = this.hT0 = new Float32Array((n + 1) * (n + 1)); for (let i = 0; i <= n; i++) for (let j = 0; j <= n; j++) h[i * (n + 1) + j] = tinggiAsli((i / n - 0.5) * L_TANAH, (j / n - 0.5) * L_TANAH - 60);
@@ -156,10 +156,11 @@ export class Kota {
       const o = P[i].sub(pus), q = c.lq.clone(); if (c.putar && c.b.pusatPutar) q.premultiply(_q2.setFromAxisAngle(ZP, c.b.sudut)); q.premultiply(c.b.q); const u = c.u;
       if (c.diam) { c.diam = false; c.b.berdiri--; this.w.removeCollider(c.col, false); c.col = null; c.b.cek = true; if (c.nyala) { c.nyala = 0; this._data(c); } }
       const d = c.geo === 'silinder' ? R.ColliderDesc.cylinder(u.y * 0.45, u.x * 0.45) : R.ColliderDesc.cuboid(u.x * 0.45, u.y * 0.45, u.z * 0.45);
-      if (licin) d.setFrictionCombineRule(R.CoefficientCombineRule.Min); this.w.createCollider(d.setTranslation(o.x, o.y, o.z).setRotation(q).setFriction(licin ? 0.01 : 0.75).setRestitution(0.12).setDensity(1).setCollisionGroups(grup(G_PUING, 0xffff)), rb); return { c, o, q };
+      if (licin) d.setFrictionCombineRule(R.CoefficientCombineRule.Min); this.w.createCollider(d.setTranslation(o.x, o.y, o.z).setRotation(q).setFriction(licin ? 0.01 : 0.75).setRestitution(0.12).setDensity(1).setCollisionGroups(this._saring(list.length)), rb); return { c, o, q };
     });
     const p = { rb, isi, umur: 0, diam: 0, hilang: -1, vol, vl: V(), kecil: vol < 1.2, tahan: 0, pos: pus.clone(), jari: Math.cbrt(vol) * 0.62 }; this.puing.push(p); if (atur) atur(rb, pus, p); const v = rb.linvel(); p.vl.set(v.x, v.y, v.z); return p;
   }
+  _saring(n) { return grup(G_PUING, n <= 2 && this.beban > BEBAN ? G_TANAH | G_BANGUNAN : 0xffff); }   // saat berat, serpihan kecil tidak saling bertumbukan
   _pecah(p, daya = 1, utuh = null) {                    // pecahkan gugus jadi kelompok kecil; utuh = potongan yang tetap menyatu
     const v = p.rb.linvel(), w = p.rb.angvel(), t = p.rb.translation(), r = p.rb.rotation(), qb = new THREE.Quaternion(r.x, r.y, r.z, r.w); const sisa = new Set(p.isi); const padat = this.puing.length > this.maks * 0.75;
     const baru = utuh ? [utuh] : [], besar = p.menara && p.isi.length > 40 && !utuh ? 5 : 1; if (utuh) for (const it of utuh) sisa.delete(it); p.mati = true; this.w.removeRigidBody(p.rb); this.puing.splice(this.puing.indexOf(p), 1);
@@ -172,7 +173,7 @@ export class Kota {
     for (const kel of baru) {
       const R = this.R, pus = V(); let vol = 0; for (const k of kel) { pus.addScaledVector(k.o, k.c.vol); vol += k.c.vol; } pus.multiplyScalar(1 / vol); const pw = pus.clone().applyQuaternion(qb).add(_v.set(t.x, t.y, t.z));
       const rb = this.w.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(pw.x, pw.y, pw.z).setRotation(qb).setLinearDamping(0.06).setAngularDamping(0.35));
-      const isi = kel.map(k => { const o = k.o.clone().sub(pus), u = k.c.u, d = k.c.geo === 'silinder' ? R.ColliderDesc.cylinder(u.y * 0.45, u.x * 0.45) : R.ColliderDesc.cuboid(u.x * 0.45, u.y * 0.45, u.z * 0.45); this.w.createCollider(d.setTranslation(o.x, o.y, o.z).setRotation(k.q).setFriction(0.75).setRestitution(0.12).setDensity(1).setCollisionGroups(grup(G_PUING, 0xffff)), rb); return { c: k.c, o, q: k.q }; });
+      const isi = kel.map(k => { const o = k.o.clone().sub(pus), u = k.c.u, d = k.c.geo === 'silinder' ? R.ColliderDesc.cylinder(u.y * 0.45, u.x * 0.45) : R.ColliderDesc.cuboid(u.x * 0.45, u.y * 0.45, u.z * 0.45); this.w.createCollider(d.setTranslation(o.x, o.y, o.z).setRotation(k.q).setFriction(0.75).setRestitution(0.12).setDensity(1).setCollisionGroups(this._saring(kel.length)), rb); return { c: k.c, o, q: k.q }; });
       const rr = pus.clone().applyQuaternion(qb), tetap = kel === utuh, a = () => tetap ? 0 : (this.acak() - 0.5) * 5 * daya;
       const vb = { x: v.x + w.y * rr.z - w.z * rr.y + a(), y: (v.y + w.z * rr.x - w.x * rr.z) * (tetap ? 0.4 : 1) + Math.abs(a()) * 0.8, z: v.z + w.x * rr.y - w.y * rr.x + a() }; rb.setLinvel(vb, true); rb.setAngvel({ x: w.x + a(), y: w.y + a(), z: w.z + a() }, true);
       const np = { rb, isi, umur: 0, diam: 0, hilang: -1, vol, vl: V(vb.x, vb.y, vb.z), kecil: vol < 1.2, tahan: tetap ? 0.22 : 0.12, pos: pw, jari: Math.cbrt(vol) * 0.62 }; if (p.menara && kel.length > 3) { np.menara = true; np.ambruk = (p.ambruk || 0) + 1; } this.puing.push(np); hasil.push(np);
@@ -280,14 +281,14 @@ export class Kota {
   langkah(dt, waktu) {
     if (dt <= 0) return; this.waktu += dt; this.uW.value = waktu;
     this._tT -= dt; if (this.galiKe !== (this.dunia.galiKe || 0) && this._tT <= 0) { this._tT = 0.1; this.galiKe = this.dunia.galiKe; this._tanahBaru(); }
-    this.w.timestep = Math.min(1 / 40, Math.max(1e-4, dt)); this.w.step();
+    this.w.timestep = Math.min(1 / 40, Math.max(1e-4, dt)); const t0 = performance.now(); this.w.step(); const ms = performance.now() - t0; this.beban += (ms - this.beban) * (ms > this.beban ? 0.2 : 0.03);   // lama satu langkah fisika (ms), dihaluskan
     for (const b of this.bangunan) {
       if (!b.siap) this._gambarB(b, (this.waktu - b.lahir) / 1.5); else if (b.pusatPutar && !b.runtuh) { b.sudut += dt * 0.7; for (const c of b.isi) if (c.putar && c.diam) { _v.copy(c.l); _q.copy(c.lq); this._putarBilah(b, c); _v.applyQuaternion(b.q).add(b.pos); _q.premultiply(b.q); this._set(c, _m.compose(_v, _q, _s.copy(c.u))); } }
       if (b.cek) this._periksa(b);
     }
-    let lebih = this.puing.length - this.maks; const G = 15;
+    const padat = this.beban > BEBAN; let lebih = this.puing.length - (padat ? Math.max(90, this.maks * BEBAN / this.beban) : this.maks); const G = 15;   // laptop sedang sibuk: puing lebih cepat menghilang supaya gerakan tetap lancar
     for (const p of [...this.puing]) {
-      if (p.mati) continue; p.umur += dt; p.tahan -= dt; const v = p.rb.linvel(), t = p.rb.translation(); const tidur = p.rb.isSleeping(); p.pos.set(t.x, t.y, t.z);
+      if (p.mati) continue; p.umur += dt; p.tahan -= dt; if (padat && !p.saring && p.isi.length <= 2) { p.saring = true; for (let i = 0; i < p.rb.numColliders(); i++) p.rb.collider(i).setCollisionGroups(this._saring(1)); } const v = p.rb.linvel(), t = p.rb.translation(); const tidur = p.rb.isSleeping(); p.pos.set(t.x, t.y, t.z);
       if (!tidur) {
         const dv = Math.hypot(v.x - p.vl.x, v.y - p.vl.y + G * dt, v.z - p.vl.z), laju = Math.hypot(v.x, v.y, v.z), dulu = p.vl.length();
         if (p.menara && p.tahan <= 0 && dv > 2.4 && dv <= 5) this._timpa(p);
@@ -295,7 +296,7 @@ export class Kota {
         if ((p.peluru > 0 || dulu > 17) && !(p.menara && p.isi.length > 40)) this._tabrak(p, dulu);
         if (p.mati) continue; p.vl.set(v.x, v.y, v.z); p.diam = laju < 0.6 ? p.diam + dt : 0; if (t.y < -25 || Math.abs(t.x) > 200 || t.z < -260 || t.z > 90) { this._buangPuing(p); continue; }
       } else p.diam += dt;
-      if (p.hilang < 0 && (p.diam > 11 || (lebih > 0 && p.umur > 1.2 && (p.diam > 0.4 || p.umur > 5)))) { p.hilang = 0; lebih--; }
+      if (p.hilang < 0 && (p.diam > 11 || (lebih > 0 && p.umur > 1.2 && (p.diam > 0.4 || p.umur > (padat ? 2.2 : 5))))) { p.hilang = 0; lebih--; }
       if (p.hilang >= 0) { p.hilang += dt * 1.4; if (p.hilang >= 1) { this._buangPuing(p); continue; } }
       if (!tidur || p.hilang >= 0 || !p.pernah) { p.pernah = true; const r = p.rb.rotation(), q = _q3.set(r.x, r.y, r.z, r.w), k = p.hilang >= 0 ? 1 - p.hilang : 1; for (const it of p.isi) { _v.copy(it.o).applyQuaternion(q).add(p.pos); _q.copy(q).multiply(it.q); this._set(it.c, _m.compose(_v, _q, _s.copy(it.c.u).multiplyScalar(Math.max(k, 0.001)))); } }
     }
@@ -319,4 +320,4 @@ export class Kota {
       const t = o.dot(arah); if (t < 4 || t > maks) continue; const d = o.addScaledVector(arah, -t).length(), s = Math.max(0, d - (menara ? b.jari * 0.8 : b.radius * 0.55)) / t; if (s < 0.085 && s * 10 + t * 0.002 < skor) { skor = s * 10 + t * 0.002; baik = b; } } return baik;
   }
 }
-const N_TANAH = 150, L_TANAH = 300, ZP = V(0, 0, 1), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion();
+const BEBAN = 5, N_TANAH = 150, L_TANAH = 300, ZP = V(0, 0, 1), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion();
