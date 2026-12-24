@@ -9,5 +9,5 @@
 #bilah button.nyala small{opacity:1}
 @media(max-width:1480px){#pratinjau{bottom:clamp(116px,17vmin,150px)}}
 @media(max-width:1100px){#bilah button small{display:none}#bilah button span{font-size:11.5px;hyphens:auto}}
-@media(max-width:760px) and (min-height:521px){#bilah{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding-inline:6px}#bilah button{width:auto;padding:4px 2px 6px}#bilah button svg{height:30px}#bilah button span{font-size:11.5px;hyphens:none}#bilah button kbd{display:none}#gerak{bottom:172px}#petunjuk{bottom:158px}#pratinjau{bottom:158px;width:112px}}
-@media(max-height:520px){#bilah button{width:clamp(48px,7.4vw,84px);padding:4px 2px 5px}#bilah button svg{height:26px}#bilah button span{font-size:10.5px;line-height:1.05}#bilah button kbd,#bilah button small{display:none}#gerak{bottom:84px}#petunjuk{bottom:78px}#pratinjau{bottom:78px;width:104px}}
+@media(max-width:760px) and (min-height:521px){#bilah{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding-inline:6px}#bilah button{width:auto;padding:4px 2px 9px}#bilah button svg{height:30px}#bilah button span{font-size:11.5px;hyphens:none}#bilah button kbd{display:none}#gerak{bottom:176px}#petunjuk{bottom:164px;width:calc(100vw - 158px)}#pratinjau{bottom:158px;width:112px}}
+@media(max-height:520px){#bilah button{width:clamp(48px,7.4vw,84px);padding:3px 2px 9px}#bilah button svg{height:26px}#bilah button span{font-size:10.5px;line-height:1.05}#bilah button kbd,#bilah button small{display:none}#gerak{bottom:84px}#petunjuk{bottom:78px}#pratinjau{bottom:78px;width:104px}}
