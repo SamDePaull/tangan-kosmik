@@ -166,7 +166,13 @@ export class Efek {
 
   // kerikil dan bongkahan tanah yang terangkat selagi tenaga dikumpulkan: angkat(k, pusat, jari-jari) dipanggil tiap frame; begitu berhenti dipanggil semuanya jatuh
   _batuAwal() {
-    const n = 110, o = this.batu = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0), new THREE.MeshStandardMaterial({ roughness: 1, flatShading: true }), n), c = new THREE.Color(); o.castShadow = true; o.frustumCulled = false; o.visible = false; this.dB = [];
+    const n = 110, bahan = new THREE.MeshStandardMaterial({ roughness: 1, flatShading: true }), o = this.batu = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0), bahan, n), c = new THREE.Color();
+    // permukaannya berbintik, dan tepinya menangkap warna langit saat suasana menggelap, supaya tidak menjadi gumpalan hitam
+    bahan.onBeforeCompile = s => {
+      s.uniforms.uGelap = this.u.uGelap; s.uniforms.uWarnaGelap = this.u.uWarnaGelap; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vBt;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvBt = position * 2.6 + float(gl_InstanceID) * 3.7;');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vBt; uniform float uGelap; uniform vec3 uWarnaGelap; ${DERAU3}`).replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= .60 + .80 * (n31(vBt) * .65 + n31(vBt * 3.3) * .35);')
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n{ float tp = 1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.); totalEmissiveRadiance += (diffuseColor.rgb + .04) * uWarnaGelap * uGelap * (.30 + 1.1 * max(normal.y, 0.) + 2.4 * tp * tp * tp); }');
+    }; o.castShadow = true; o.frustumCulled = false; o.visible = false; this.dB = [];
     for (let i = 0; i < n; i++) { o.setMatrixAt(i, _nol); o.setColorAt(i, c.set(['#6b5136', '#4d3a29', '#7d7a6c', '#5b5a52'][i % 4]).multiplyScalar(rnd(0.7, 1.2))); this.dB.push({ hidup: false, x: 0, y: 0, z: 0, vy: 0, vx: 0, vz: 0, s: 0.05 + Math.pow(Math.random(), 2.4) * 0.38, th: rnd(6.283), q: rnd(9), naik: rnd(0.8, 5.5), ambang: 0.12 + 0.8 * i / n }); } this.scene.add(o); this.angkatK = 0; this.angkatP = V(); this.angkatR = 8;
   }
   angkat(k, pus, r = 12) { this.angkatK = Math.max(this.angkatKini ? this.angkatK : 0, k); this.angkatKini = true; this.angkatP.copy(pus); this.angkatR = r; }
